@@ -12,4 +12,26 @@
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>
+  <Project Path="WinPDFium/WinPDFium.Core/WinPDFium.Core.csproj" />
+  <Project Path="WinPDFium/WinPDFium.Pdfium/WinPDFium.Pdfium.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+  <Project Path="WinPDFium/WinPDFium.Application/WinPDFium.Application.csproj" />
+  <Project Path="WinPDFium/WinPDFium.ExportSmoke/WinPDFium.ExportSmoke.csproj">
+    <Platform Solution="*|ARM64" Project="x64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x64" />
+  </Project>
+  <Project Path="WinPDFium/WinPDFium.RemoteRangeSmoke/WinPDFium.RemoteRangeSmoke.csproj">
+    <Platform Solution="*|ARM64" Project="x64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x64" />
+  </Project>
+  <Project Path="WinPDFium/WinPDFium.Tests/WinPDFium.Tests.csproj">
+    <Platform Solution="*|ARM64" Project="x64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x64" />
+  </Project>
 </Solution>

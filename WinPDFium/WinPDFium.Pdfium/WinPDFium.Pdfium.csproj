@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WinPDFium.Core\WinPDFium.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\WinPDFium\runtimes\win-x86\native\pdfium.dll" Condition="'$(Platform)' == 'x86' And Exists('..\WinPDFium\runtimes\win-x86\native\pdfium.dll')" CopyToOutputDirectory="PreserveNewest" TargetPath="pdfium.dll" />
+    <None Include="..\WinPDFium\runtimes\win-x64\native\pdfium.dll" Condition="'$(Platform)' == 'x64' And Exists('..\WinPDFium\runtimes\win-x64\native\pdfium.dll')" CopyToOutputDirectory="PreserveNewest" TargetPath="pdfium.dll" />
+    <None Include="..\WinPDFium\runtimes\win-arm64\native\pdfium.dll" Condition="'$(Platform)' == 'ARM64' And Exists('..\WinPDFium\runtimes\win-arm64\native\pdfium.dll')" CopyToOutputDirectory="PreserveNewest" TargetPath="pdfium.dll" />
+  </ItemGroup>
+</Project>

@@ -8,12 +8,36 @@
     <Platforms>x86;x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
     <WinUISDKReferences>false</WinUISDKReferences>
     <Nullable>enable</Nullable>
+    <ApplicationIcon>Assets\WinPDFium.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\WinPDFium.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\WinPDFium.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.1839" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.1.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WinPDFium.Application\WinPDFium.Application.csproj" />
+    <ProjectReference Include="..\WinPDFium.Core\WinPDFium.Core.csproj" />
+    <ProjectReference Include="..\WinPDFium.Pdfium\WinPDFium.Pdfium.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="runtimes\win-x86\native\pdfium.dll" Condition="'$(Platform)' == 'x86' And Exists('runtimes\win-x86\native\pdfium.dll')" CopyToOutputDirectory="PreserveNewest" TargetPath="pdfium.dll" />
+    <None Include="runtimes\win-x64\native\pdfium.dll" Condition="'$(Platform)' == 'x64' And Exists('runtimes\win-x64\native\pdfium.dll')" CopyToOutputDirectory="PreserveNewest" TargetPath="pdfium.dll" />
+    <None Include="runtimes\win-arm64\native\pdfium.dll" Condition="'$(Platform)' == 'ARM64' And Exists('runtimes\win-arm64\native\pdfium.dll')" CopyToOutputDirectory="PreserveNewest" TargetPath="pdfium.dll" />
   </ItemGroup>
 
     <!-- Publish Properties -->

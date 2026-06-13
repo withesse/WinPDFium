@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinPDFium.Controls.ReaderStatusBarView"
+    x:Name="Root"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:WinPDFium.Controls">
+
+    <Grid Background="{Binding Background, ElementName=Root}"
+          BorderBrush="{StaticResource ReaderStrokeBrush}"
+          BorderThickness="0,1,0,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Padding="14,0"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center"
+                    Spacing="8">
+            <FontIcon Foreground="{StaticResource ReaderFaintBrush}"
+                      FontSize="12"
+                      Glyph="&#xE8A5;" />
+            <TextBlock Foreground="{StaticResource ReaderMutedBrush}"
+                       FontSize="12.5">
+                <Run Text="{Binding StatusPagePrefixText, ElementName=Root}" />
+                <Run FontWeight="SemiBold"
+                     Foreground="{StaticResource ReaderTextBrush}"
+                     Text="{Binding StatusPageNumberText, ElementName=Root}" />
+                <Run Text="{Binding StatusPageTotalText, ElementName=Root}" />
+            </TextBlock>
+            <TextBlock Visibility="Collapsed"
+                       Text="{Binding StatusDocumentText, ElementName=Root}" />
+            <TextBlock Visibility="Collapsed"
+                       Text="{Binding StatusRotationText, ElementName=Root}" />
+        </StackPanel>
+
+        <TextBlock Grid.Column="1"
+                   VerticalAlignment="Center"
+                   Foreground="{StaticResource ReaderFaintBrush}"
+                   FontSize="12.5"
+                   Text="{Binding StatusToolText, ElementName=Root}" />
+
+        <StackPanel Grid.Column="2"
+                    Padding="0,0,14,0"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center"
+                    Spacing="10">
+            <Button Style="{StaticResource CompactIconButtonStyle}"
+                    AutomationProperties.AutomationId="StatusZoomOutButton"
+                    AutomationProperties.Name="缩小"
+                    Command="{Binding ZoomOutCommand, ElementName=Root}"
+                    IsEnabled="{Binding CanZoomOut, ElementName=Root}"
+                    ToolTipService.ToolTip="缩小">
+                <FontIcon FontSize="11" Glyph="&#xE738;" />
+            </Button>
+            <controls:StatusZoomSliderView Width="116"
+                                           Height="22"
+                                           AutomationProperties.AutomationId="StatusZoomSlider"
+                                           AutomationProperties.Name="缩放滑块"
+                                           IsEnabled="{Binding CanUseZoomSlider, ElementName=Root}"
+                                           Minimum="25"
+                                           Maximum="300"
+                                           SmallChange="5"
+                                           LargeChange="10"
+                                           Value="{Binding ZoomSliderValue, ElementName=Root, Mode=TwoWay}"
+                                           ValueChanged="StatusZoomSlider_ValueChanged" />
+            <Button Style="{StaticResource CompactIconButtonStyle}"
+                    AutomationProperties.AutomationId="StatusZoomInButton"
+                    AutomationProperties.Name="放大"
+                    Command="{Binding ZoomInCommand, ElementName=Root}"
+                    IsEnabled="{Binding CanZoomIn, ElementName=Root}"
+                    ToolTipService.ToolTip="放大">
+                <FontIcon FontSize="11" Glyph="&#xE710;" />
+            </Button>
+            <TextBlock Width="42"
+                       VerticalAlignment="Center"
+                       Foreground="{StaticResource ReaderMutedBrush}"
+                       FontSize="12.5"
+                       Text="{Binding StatusZoomText, ElementName=Root}"
+                       TextAlignment="Right" />
+        </StackPanel>
+    </Grid>
+</UserControl>

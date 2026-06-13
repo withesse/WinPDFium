@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <DataTemplate x:Key="SidebarLinkTemplate">
+        <Border Margin="0,0,0,1"
+                Background="{Binding ItemBackground}"
+                CornerRadius="6">
+            <Grid Padding="{Binding Padding}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Width="16"
+                          Margin="0,0,4,0"
+                          VerticalAlignment="Center"
+                          Foreground="{StaticResource ReaderFaintBrush}"
+                          FontSize="12"
+                          Glyph="&#xE70D;"
+                          Visibility="{Binding OutlineChevronVisibility}" />
+                <TextBlock Grid.Column="1"
+                           Foreground="{Binding ItemForeground}"
+                           FontWeight="{Binding TitleFontWeight}"
+                           Text="{Binding Title}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2"
+                           Margin="12,0,0,0"
+                           Foreground="{Binding PageForeground}"
+                           FontSize="11"
+                           Text="{Binding PageLabel}" />
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="BookmarkLinkTemplate">
+        <Border Margin="0,0,0,2"
+                Background="{Binding ItemBackground}"
+                CornerRadius="6">
+            <Grid Padding="10,8,10,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Width="14"
+                          VerticalAlignment="Center"
+                          Foreground="{StaticResource ReaderAccentBrush}"
+                          FontSize="14"
+                          Glyph="&#xE734;" />
+                <TextBlock Grid.Column="1"
+                           Margin="6,0,0,0"
+                           Foreground="{Binding ItemForeground}"
+                           FontWeight="{Binding TitleFontWeight}"
+                           Text="{Binding Title}"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2"
+                           Margin="12,0,0,0"
+                           Foreground="{Binding PageForeground}"
+                           FontSize="11"
+                           Text="{Binding PageLabel}" />
+                <Button Grid.Column="3"
+                        Width="22"
+                        Height="22"
+                        Padding="0"
+                        Margin="6,-2,0,-2"
+                        VerticalAlignment="Center"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Command="{Binding DeleteCommand}"
+                        ToolTipService.ToolTip="删除书签">
+                    <FontIcon FontSize="10" Glyph="&#xE711;" />
+                </Button>
+            </Grid>
+        </Border>
+    </DataTemplate>
+</ResourceDictionary>

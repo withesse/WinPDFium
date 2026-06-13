@@ -361,3 +361,10 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Claude Code working artifacts (worktrees, session data)
+.claude/
+
+# WinPDFium runtime document-state sidecars (generated at run time)
+*.winpdfium.json
+*.winpdfium.meta.json
+*.winpdfium.json.corrupt

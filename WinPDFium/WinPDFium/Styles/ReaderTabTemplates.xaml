@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <DataTemplate x:Key="DocumentTabTemplate">
+        <Grid Height="32"
+              MinWidth="120"
+              MaxWidth="202">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Target="DocumentTabButton.Background" Value="{StaticResource ReaderHoverBrush}" />
+                            <Setter Target="CloseTabButton.Opacity" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Button x:Name="DocumentTabButton"
+                    Height="32"
+                    Padding="10,0,30,0"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="DocumentTabButton"
+                    AutomationProperties.Name="{Binding Title}"
+                    Background="{Binding TabBackground}"
+                    BorderThickness="0"
+                    Command="{Binding ActivateCommand}"
+                    CornerRadius="8,8,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon VerticalAlignment="Center"
+                              FontSize="14"
+                              Foreground="{Binding TabIconBrush}"
+                              Glyph="&#xE8A5;" />
+                    <TextBlock Grid.Column="1"
+                               Margin="9,0,6,0"
+                               VerticalAlignment="Center"
+                               FontSize="13"
+                               Foreground="{Binding TabForeground}"
+                               Text="{Binding Title}"
+                               TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Button>
+            <Button x:Name="CloseTabButton"
+                    Width="18"
+                    Height="18"
+                    Padding="0"
+                    Margin="0,0,8,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="CloseTabButton"
+                    AutomationProperties.Name="关闭标签页"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{Binding CloseCommand}"
+                    Opacity="{Binding CloseButtonOpacity}">
+                <FontIcon FontSize="11" Glyph="&#xE711;" />
+            </Button>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>

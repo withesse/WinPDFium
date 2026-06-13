@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinPDFium.Controls.ReaderDocumentCanvasView"
+    x:Name="Root"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:WinPDFium.Controls">
+
+    <Grid x:Name="DocumentCanvasGrid"
+          Background="{Binding Background, ElementName=Root}">
+        <ScrollViewer x:Name="DocumentScrollViewerElement"
+                      Background="{Binding DocumentScrollBackground, ElementName=Root}"
+                      HorizontalScrollBarVisibility="Auto"
+                      HorizontalScrollMode="Enabled"
+                      SizeChanged="DocumentScrollViewer_SizeChanged"
+                      VerticalScrollBarVisibility="Hidden"
+                      VerticalScrollMode="Enabled"
+                      ViewChanged="DocumentScrollViewer_ViewChanged"
+                      ZoomMode="Disabled">
+            <StackPanel x:Name="PageStackPanelElement"
+                        HorizontalAlignment="Center"
+                        SizeChanged="PageItemsControl_SizeChanged">
+                <Border x:Name="PageTopSpacerElement"
+                        Height="0" />
+                <ItemsControl x:Name="PageItemsControlElement"
+                              Margin="0,13,0,27"
+                              HorizontalAlignment="Center"
+                              ItemTemplate="{StaticResource PageTemplate}" />
+                <Border x:Name="PageBottomSpacerElement"
+                        Height="0" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock x:Name="EmptyTextElement"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Foreground="{StaticResource ReaderMutedBrush}"
+                   FontSize="14"
+                   Text="打开 PDF 文件开始阅读" />
+
+        <controls:OverlayScrollbarView x:Name="OverlayScrollbarElement" />
+    </Grid>
+</UserControl>

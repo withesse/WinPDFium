@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinPDFium.Controls.SearchBoxView"
+    x:Name="Root"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border x:Name="SearchBorder"
+            Width="{Binding SearchBoxWidth, ElementName=Root}"
+            Height="32"
+            Background="{Binding SearchBackground, ElementName=Root}"
+            BorderBrush="{Binding SearchBorderBrush, ElementName=Root}"
+            BorderThickness="1"
+            CornerRadius="6">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="32" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon VerticalAlignment="Center"
+                      HorizontalAlignment="Center"
+                      Foreground="{StaticResource ReaderFaintBrush}"
+                      FontSize="14"
+                      Glyph="&#xE721;" />
+            <TextBox x:Name="QueryBox"
+                     Grid.Column="1"
+                     Style="{StaticResource ToolbarTextBoxStyle}"
+                     Height="20"
+                     VerticalAlignment="Center"
+                     AutomationProperties.AutomationId="SearchQueryBox"
+                     AutomationProperties.Name="搜索文档"
+                     GotFocus="QueryBox_GotFocus"
+                     IsEnabled="{Binding IsSearchEnabled, ElementName=Root}"
+                     LostFocus="QueryBox_LostFocus"
+                     PlaceholderText="搜索文档"
+                     Text="{Binding QueryText, ElementName=Root, Mode=TwoWay}"
+                     TextChanged="QueryBox_TextChanged" />
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Spacing="1"
+                        Visibility="{Binding QueryControlsVisibility, ElementName=Root}">
+                <TextBlock MinWidth="28"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource ReaderMutedBrush}"
+                           FontSize="12"
+                           Text="{Binding StatusText, ElementName=Root}" />
+                <Button Style="{StaticResource CompactIconButtonStyle}"
+                        AutomationProperties.AutomationId="SearchPreviousButton"
+                        AutomationProperties.Name="上一个搜索结果"
+                        Command="{Binding PreviousCommand, ElementName=Root}"
+                        ToolTipService.ToolTip="上一处">
+                    <FontIcon FontSize="11" Glyph="&#xE70E;" />
+                </Button>
+                <Button Style="{StaticResource CompactIconButtonStyle}"
+                        AutomationProperties.AutomationId="SearchNextButton"
+                        AutomationProperties.Name="下一个搜索结果"
+                        Command="{Binding NextCommand, ElementName=Root}"
+                        ToolTipService.ToolTip="下一处">
+                    <FontIcon FontSize="11" Glyph="&#xE70D;" />
+                </Button>
+                <Button Style="{StaticResource CompactIconButtonStyle}"
+                        AutomationProperties.AutomationId="SearchClearButton"
+                        AutomationProperties.Name="清除搜索"
+                        Command="{Binding ClearCommand, ElementName=Root}"
+                        ToolTipService.ToolTip="清除"
+                        Visibility="{Binding ClearButtonVisibility, ElementName=Root}">
+                    <FontIcon FontSize="11" Glyph="&#xE711;" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

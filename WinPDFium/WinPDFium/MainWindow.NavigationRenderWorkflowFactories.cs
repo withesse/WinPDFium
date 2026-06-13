@@ -1,0 +1,210 @@
+namespace WinPDFium
+{
+    public sealed partial class MainWindow
+    {
+        private ReaderViewportInteractionController CreateViewportInteractionController()
+        {
+            return new ReaderViewportInteractionController(
+                _readerViewportCommandController,
+                _readerZoomSliderPlanner,
+                _zoomOptions,
+                () => _activeTab,
+                () => _scrollSurfaceController,
+                () => _pageIndex,
+                () => _isUpdatingUi,
+                () => _searchWorkflowController!.UpdateHighlights(),
+                () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
+                pageIndex => _pageRenderWorkflowController!.RenderPagesAroundAsync(pageIndex),
+                pageIndex => _pageScrollController!.ScrollToPage(pageIndex),
+                tab => _documentStateWorkflowController!.Save(tab));
+        }
+
+        private ReaderTabLifecycleController CreateTabLifecycleController()
+        {
+            return new ReaderTabLifecycleController(
+                _tabs,
+                new ReaderTabLifecycleContext(
+                    GetActiveTab: () => _activeTab),
+                new ReaderTabLifecycleActions(
+                    ActivateTab: tab => _tabActivationWorkflowController!.ActivateTab(tab),
+                    CaptureActiveTabScrollPosition: () => _tabActivationWorkflowController!.CaptureActiveTabScrollPosition(),
+                    CancelAllWork: () => _workCancellationController!.CancelAll(),
+                    SaveDocumentState: tab => _documentStateWorkflowController!.Save(tab),
+                    UpdateCommandState: () => _chromeWorkflowController!.UpdateCommandState()));
+        }
+
+        private ReaderTabActivationController CreateTabActivationController()
+        {
+            return new ReaderTabActivationController(
+                new ReaderTabActivationActions(
+                    BindActiveTabCollections: tab => _tabCollectionBindingController?.BindTabCollections(tab),
+                    ApplySearchQuery: query => _searchSurfaceController?.ApplySearchQuery(query),
+                    SetSidebarTab: tab => _sidebarChromeController!.SetTab(tab, _isDarkTheme),
+                    UpdatePageDisplaySizes: () => _pageLayoutWorkflowController!.UpdateActivePageDisplaySizes(),
+                    UpdateSearchHighlightOverlays: () => _searchWorkflowController!.UpdateHighlights(),
+                    UpdateDocumentUi: () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
+                    RestoreActiveTabScrollPosition: () => _tabActivationWorkflowController!.RestoreActiveTabScrollPosition(),
+                    RenderPagesAroundAsync: pageIndex => _pageRenderWorkflowController!.RenderPagesAroundAsync(pageIndex),
+                    StartThumbnailRendering: () => _thumbnailWorkflowController!.StartRendering(),
+                    SetUpdatingUi: value => _isUpdatingUi = value));
+        }
+
+        private ReaderTabActivationWorkflowController CreateTabActivationWorkflowController()
+        {
+            return new ReaderTabActivationWorkflowController(
+                new ReaderTabActivationWorkflowContext(
+                    GetActiveTab: () => _activeTab,
+                    IsDarkTheme: () => _isDarkTheme,
+                    GetSidebarTab: () => _sidebarTab),
+                new ReaderTabActivationWorkflowProviders(
+                    GetTabLifecycleController: () => _tabLifecycleController,
+                    GetTabActivationController: () => _tabActivationController,
+                    GetWorkCancellationController: () => _workCancellationController!),
+                new ReaderTabActivationWorkflowActions(
+                    SetActiveTab: tab => _activeTab = tab),
+                _tabScrollPositionController!);
+        }
+
+        private DocumentPageSizeRefreshController CreateDocumentPageSizeRefreshController()
+        {
+            return new DocumentPageSizeRefreshController(
+                DispatcherQueue,
+                pageIndex => _pageLayoutWorkflowController!.UpdateVisiblePageWindow(pageIndex, force: true),
+                () => _searchWorkflowController!.UpdateHighlights(),
+                () => _overlayScrollbarWorkflowController!.UpdateDocumentScrollbar());
+        }
+
+        private DocumentPageSizeController CreateDocumentPageSizeController()
+        {
+            return new DocumentPageSizeController(
+                _pageWorkPlanner,
+                _memoryPressurePolicy,
+                _sessionStateController.IsDocumentSessionAlive,
+                _sessionStateController.IsActiveTab,
+                tab => _memoryPressureController.Apply(tab),
+                tab => _documentPageSizeRefreshController.Refresh(tab));
+        }
+
+        private VisiblePageWindowController CreateVisiblePageWindowController()
+        {
+            return new VisiblePageWindowController(
+                _pageLayoutOptions,
+                () => _pages,
+                () => _scrollSurfaceController?.VerticalOffset ?? 0,
+                (top, bottom) => _documentSurfaceController?.ApplyVirtualSpacers(top, bottom));
+        }
+
+        private ReaderPageLayoutWorkflowController CreatePageLayoutWorkflowController()
+        {
+            return new ReaderPageLayoutWorkflowController(
+                _pageCollectionController,
+                _visiblePageWindowController,
+                new ReaderPageLayoutWorkflowContext(
+                    GetActiveTab: () => _activeTab,
+                    GetPageIndex: () => _pageIndex));
+        }
+
+        private ReaderPageScrollController CreatePageScrollController()
+        {
+            return new ReaderPageScrollController(
+                new ReaderPageScrollContext(
+                    GetPages: () => _pages,
+                    GetActiveTab: () => _activeTab),
+                new ReaderPageScrollSurfaces(
+                    GetScrollSurfaceController: () => _scrollSurfaceController),
+                _visiblePageWindowController,
+                new ReaderPageScrollActions(
+                    UpdateVisiblePageWindow: _pageLayoutWorkflowController!.UpdateVisiblePageWindow,
+                    SetIsUpdatingFromScroll: value => _isUpdatingFromScroll = value));
+        }
+
+        private ReaderTabScrollPositionController CreateTabScrollPositionController()
+        {
+            return new ReaderTabScrollPositionController(
+                new ReaderTabScrollPositionSurfaces(
+                    GetScrollSurface: () => _scrollSurfaceController),
+                _visiblePageWindowController,
+                new ReaderTabScrollPositionActions(
+                    IsActiveTab: _sessionStateController.IsActiveTab,
+                    Enqueue: action => DispatcherQueue.TryEnqueue(() => action()),
+                    SetUpdatingFromScroll: value => _isUpdatingFromScroll = value,
+                    UpdateOverlayScrollbar: () => _overlayScrollbarWorkflowController!.UpdateDocumentScrollbar(),
+                    ScrollToPage: pageIndex => _pageScrollController!.ScrollToPage(pageIndex)));
+        }
+
+        private DocumentScrollEventController CreateDocumentScrollEventController()
+        {
+            return new DocumentScrollEventController(
+                new DocumentScrollEventSurfaces(
+                    GetScrollSurface: () => _scrollSurfaceController),
+                _visiblePageWindowController,
+                new DocumentScrollEventActions(
+                    UpdateOverlayScrollbar: () => _overlayScrollbarWorkflowController!.UpdateDocumentScrollbar(),
+                    SetPageIndex: pageIndex => _pageIndex = pageIndex,
+                    UpdateDocumentUi: () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
+                    CancelCurrentRender: () => _workCancellationController!.CancelCurrentRender(),
+                    StartThumbnailRendering: () => _thumbnailWorkflowController!.StartRendering(),
+                    RenderPagesAroundAsync: pageIndex => _pageRenderWorkflowController!.RenderPagesAroundAsync(pageIndex)));
+        }
+
+        private PageRenderController CreatePageRenderController()
+        {
+            return new PageRenderController(
+                _renderOptions,
+                _pageWorkPlanner,
+                _pageLayoutOptions,
+                _sessionStateController.IsDocumentSessionAlive,
+                (tab, performanceMonitor) => _memoryPressureController.Apply(tab, performanceMonitor),
+                () => _scrollSurfaceController?.VerticalOffset ?? 0,
+                () => _scrollSurfaceController?.GetViewportHeight() ?? 0,
+                _visiblePageWindowController.GetPageDisplayHeights);
+        }
+
+        private ReaderPageRenderWorkflowController CreatePageRenderWorkflowController()
+        {
+            return new ReaderPageRenderWorkflowController(
+                _pageRenderController,
+                () => _activeTab,
+                () => _windowFrameSurfaceController?.GetRenderDpi() ?? 96.0,
+                isRendering => _chromeWorkflowController!.SetRenderingState(isRendering),
+                () => _chromeWorkflowController!.UpdateCommandState(),
+                (title, message) => _readerDialogController!.ShowErrorAsync(title, message));
+        }
+
+        private ReaderWorkCancellationController CreateWorkCancellationController()
+        {
+            return new ReaderWorkCancellationController(
+                _pageRenderController,
+                _thumbnailRenderController,
+                _searchSessionController,
+                () => _documentBackgroundCancellation,
+                value => _documentBackgroundCancellation = value);
+        }
+
+        private ReaderPageNavigationController CreatePageNavigationController()
+        {
+            return new ReaderPageNavigationController(
+                _pageNavigationService,
+                pageIndex => _pageIndex = pageIndex,
+                () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
+                pageIndex => _pageScrollController!.ScrollToPage(pageIndex),
+                pageIndex => _pageRenderWorkflowController!.RenderPagesAroundAsync(pageIndex),
+                tab => _documentStateWorkflowController!.Save(tab));
+        }
+
+        private ReaderMemoryPressureController CreateMemoryPressureController()
+        {
+            return new ReaderMemoryPressureController(
+                _memoryPressurePolicy,
+                _pageCollectionController);
+        }
+
+        private ReaderViewportCommandController CreateViewportCommandController()
+        {
+            return new ReaderViewportCommandController(
+                _readerFitZoomPlanner,
+                _pageCollectionController,
+                _textSelectionOverlayService);
+        }
+    }
+}

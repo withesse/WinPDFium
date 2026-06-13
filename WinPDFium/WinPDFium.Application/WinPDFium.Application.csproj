@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WinPDFium.Core\WinPDFium.Core.csproj" />
+    <ProjectReference Include="..\WinPDFium.Pdfium\WinPDFium.Pdfium.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinPDFium.Controls.ReaderTitleBarView"
+    x:Name="Root"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:WinPDFium.Controls">
+
+    <Grid Background="{Binding Background, ElementName=Root}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="42" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="138" />
+        </Grid.ColumnDefinitions>
+
+        <Border Width="22"
+                Height="22"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                CornerRadius="5">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#E33B2E" Offset="0" />
+                    <GradientStop Color="#B62016" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <TextBlock HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Foreground="White"
+                       FontSize="8"
+                       FontWeight="Bold"
+                       Text="PDF" />
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Bottom"
+                        Spacing="2">
+                <ItemsControl ItemsSource="{Binding DocumentTabsSource, ElementName=Root}"
+                              ItemTemplate="{StaticResource DocumentTabTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <Button Style="{StaticResource NewTabButtonStyle}"
+                        AutomationProperties.AutomationId="NewTabButton"
+                        AutomationProperties.Name="新建标签页"
+                        Command="{Binding NewTabCommand, ElementName=Root}"
+                        ToolTipService.ToolTip="新建标签页">
+                    <FontIcon FontSize="14" Glyph="&#xE710;" />
+                </Button>
+            </StackPanel>
+
+            <Border x:Name="DragRegion"
+                    Grid.Column="1"
+                    Background="Transparent" />
+        </Grid>
+
+        <controls:CaptionButtonsView Grid.Column="2"
+                                     HorizontalAlignment="Right"
+                                     CloseCommand="{Binding CloseCommand, ElementName=Root}"
+                                     MaximizeRestoreCommand="{Binding MaximizeRestoreCommand, ElementName=Root}"
+                                     MinimizeCommand="{Binding MinimizeCommand, ElementName=Root}"
+                                     Visibility="Collapsed" />
+    </Grid>
+</UserControl>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WinPDFium.Controls.OverlayScrollbarView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid x:Name="TrackElement"
+          Style="{StaticResource OverlayScrollbarTrackStyle}"
+          PointerEntered="Track_PointerEntered"
+          PointerExited="Track_PointerExited"
+          PointerPressed="Track_PointerPressed">
+        <Canvas>
+            <Border x:Name="ThumbElement"
+                    Style="{StaticResource OverlayScrollbarThumbStyle}"
+                    PointerCanceled="Thumb_PointerCanceled"
+                    PointerCaptureLost="Thumb_PointerCaptureLost"
+                    PointerMoved="Thumb_PointerMoved"
+                    PointerPressed="Thumb_PointerPressed"
+                    PointerReleased="Thumb_PointerReleased" />
+        </Canvas>
+    </Grid>
+</UserControl>

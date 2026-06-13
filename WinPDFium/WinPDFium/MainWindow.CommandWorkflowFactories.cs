@@ -1,0 +1,259 @@
+using System;
+using System.Threading.Tasks;
+
+namespace WinPDFium
+{
+    public sealed partial class MainWindow
+    {
+        private ReaderCommandWorkflowController CreateCommandWorkflowController()
+        {
+            return new ReaderCommandWorkflowController(
+                () => _commandBindingController,
+                CreateReaderCommandActions());
+        }
+
+        private ReaderCommandActions CreateReaderCommandActions()
+        {
+            return new ReaderCommandActions(
+                Open: _documentCommandWorkflowController.OpenDocumentsAsync,
+                SaveAs: _documentCommandWorkflowController.SaveAsAsync,
+                Print: _documentCommandWorkflowController.PrintAsync,
+                PreviousPage: () => _pageNavigationController!.GoToPageAsync(_activeTab, _pageIndex - 1, scroll: true),
+                NextPage: () => _pageNavigationController!.GoToPageAsync(_activeTab, _pageIndex + 1, scroll: true),
+                ZoomIn: () => _readerViewportInteractionController!.SetZoomAsync(_zoom + 0.10),
+                ZoomOut: () => _readerViewportInteractionController!.SetZoomAsync(_zoom - 0.10),
+                FitWidth: () => _readerViewportInteractionController!.FitWidthAsync(),
+                FitPage: () => _readerViewportInteractionController!.FitPageAsync(),
+                RotateClockwise: () => _readerViewportInteractionController!.RotateClockwiseAsync(),
+                SearchPrevious: () => _searchWorkflowController!.NavigateRelativeHitAsync(-1),
+                SearchNext: () => _searchWorkflowController!.NavigateRelativeHitAsync(1),
+                ClearSearch: () => _searchWorkflowController!.ClearSearchAsync(),
+                AddBookmark: () =>
+                {
+                    _sidebarContentController!.AddBookmarkForCurrentPage(_activeTab);
+                    return Task.CompletedTask;
+                },
+                ClearBookmarks: () =>
+                {
+                    _sidebarContentController!.ClearBookmarks(_activeTab, _sidebarTab);
+                    return Task.CompletedTask;
+                },
+                CloseCurrentDocument: () =>
+                {
+                    _tabLifecycleController!.CloseTab(_activeTab);
+                    return Task.CompletedTask;
+                },
+                ToggleSidebar: _sidebarToggleWorkflowController.ToggleAsync,
+                CreateNewTab: () =>
+                {
+                    _tabCommandWorkflowController.CreateEmptyTab();
+                    return Task.CompletedTask;
+                },
+                ToggleTheme: () => _chromeWorkflowController!.ToggleThemeAsync(),
+                ShowMoreMenu: () =>
+                {
+                    _readerMoreMenuWorkflowController!.Show();
+                    return Task.CompletedTask;
+                },
+                ShowThumbnailsSidebarTab: () =>
+                {
+                    _sidebarChromeController!.SetTab(SidebarTabKeys.Thumbnails, _isDarkTheme);
+                    return Task.CompletedTask;
+                },
+                ShowOutlineSidebarTab: () =>
+                {
+                    _sidebarChromeController!.SetTab(SidebarTabKeys.Outline, _isDarkTheme);
+                    return Task.CompletedTask;
+                },
+                ShowBookmarksSidebarTab: () =>
+                {
+                    _sidebarChromeController!.SetTab(SidebarTabKeys.Bookmarks, _isDarkTheme);
+                    return Task.CompletedTask;
+                },
+                ToggleHighlightTool: () =>
+                {
+                    _toolWorkflowController!.SetActiveTool(ReaderToolNames.Highlight);
+                    return Task.CompletedTask;
+                },
+                ToggleCommentTool: () =>
+                {
+                    _toolWorkflowController!.SetActiveTool(ReaderToolNames.Comment);
+                    return Task.CompletedTask;
+                },
+                ToggleInkTool: () =>
+                {
+                    _toolWorkflowController!.SetActiveTool(ReaderToolNames.Ink);
+                    return Task.CompletedTask;
+                },
+                MinimizeWindow: () =>
+                {
+                    _windowPlatformService.Minimize(this);
+                    return Task.CompletedTask;
+                },
+                ToggleMaximizeRestoreWindow: () =>
+                {
+                    _windowPlatformService.ToggleMaximizeRestore(this);
+                    return Task.CompletedTask;
+                },
+                CloseWindow: () =>
+                {
+                    _windowPlatformService.Close(this);
+                    return Task.CompletedTask;
+                });
+        }
+
+        private ReaderKeyboardAcceleratorWorkflowController CreateKeyboardAcceleratorWorkflowController()
+        {
+            return new ReaderKeyboardAcceleratorWorkflowController(
+                () => _keyboardAcceleratorController,
+                CreateReaderKeyboardAcceleratorActions());
+        }
+
+        private ReaderKeyboardAcceleratorActions CreateReaderKeyboardAcceleratorActions()
+        {
+            return new ReaderKeyboardAcceleratorActions(
+                CreateNewTab: () => ExecuteReaderCommand(commands => commands.CreateNewTabCommand),
+                Open: () => ExecuteReaderCommand(commands => commands.OpenCommand),
+                SaveAs: () => ExecuteReaderCommand(commands => commands.SaveAsCommand),
+                Print: () => ExecuteReaderCommand(commands => commands.PrintCommand),
+                FocusSearchBox: _keyboardCommandWorkflowController.FocusSearchBox,
+                CopyText: _keyboardCommandWorkflowController.CopyText,
+                UndoAnnotation: _keyboardCommandWorkflowController.UndoAnnotation,
+                CloseCurrentDocument: () => ExecuteReaderCommand(commands => commands.CloseCurrentDocumentCommand),
+                ActivateNextTab: () => _tabLifecycleController!.ActivateAdjacentTab(1),
+                ActivatePreviousTab: () => _tabLifecycleController!.ActivateAdjacentTab(-1),
+                ZoomIn: () => ExecuteReaderCommand(commands => commands.ZoomInCommand),
+                ZoomOut: () => ExecuteReaderCommand(commands => commands.ZoomOutCommand),
+                ResetZoom: () => _ = _readerViewportInteractionController!.SetZoomAsync(_zoomOptions.DefaultZoom),
+                PreviousPage: () => ExecuteReaderCommand(commands => commands.PreviousPageCommand),
+                NextPage: () => ExecuteReaderCommand(commands => commands.NextPageCommand),
+                FirstPage: () => _ = _pageNavigationController!.GoToPageAsync(_activeTab, 0, scroll: true),
+                LastPage: () => _ = _pageNavigationController!.GoToPageAsync(_activeTab, _pages.Count - 1, scroll: true),
+                ClearTransientState: _keyboardCommandWorkflowController.ClearTransientState);
+        }
+
+        private void ExecuteReaderCommand(Func<ReaderCommands, AsyncRelayCommand> getCommand)
+        {
+            if (_readerCommands is null)
+            {
+                return;
+            }
+
+            _ = getCommand(_readerCommands).ExecuteAsync();
+        }
+
+        private ReaderMoreMenuWorkflowController CreateMoreMenuWorkflowController()
+        {
+            return new ReaderMoreMenuWorkflowController(
+                new ReaderMoreMenuController(_readerMenuStateService, _annotationService),
+                () => _activeTab,
+                () => _tabs.Count,
+                () => _activeTool,
+                flyout => _moreMenuSurfaceController?.ShowMoreMenu(flyout),
+                CreateReaderMoreMenuActions());
+        }
+
+        private ReaderMoreMenuActions CreateReaderMoreMenuActions()
+        {
+            return new ReaderMoreMenuActions(
+                CreateNewTab: _tabCommandWorkflowController.CreateEmptyTab,
+                Open: () => _readerCommands?.OpenCommand.ExecuteAsync() ?? Task.CompletedTask,
+                ResetZoom: () => _readerViewportInteractionController!.SetZoomAsync(_zoomOptions.DefaultZoom),
+                FitWidth: () => _readerViewportInteractionController!.FitWidthAsync(),
+                FitPage: () => _readerViewportInteractionController!.FitPageAsync(),
+                RotateClockwise: () => _readerViewportInteractionController!.RotateClockwiseAsync(),
+                CopySelectedText: () => _annotationWorkflowController!.CopySelectedTextAsync(),
+                CopyCurrentPageText: () => _annotationWorkflowController!.CopyCurrentPageTextAsync(),
+                SetActiveTool: tool => _toolWorkflowController!.SetActiveTool(tool),
+                UndoCurrentPageAnnotation: () => _annotationWorkflowController!.UndoCurrentPageAnnotation(),
+                ClearCurrentPageAnnotations: () => _annotationWorkflowController!.ClearCurrentPageAnnotations(),
+                ClearAllAnnotations: () => _annotationWorkflowController!.ClearAllAnnotations(),
+                AddBookmark: () => _readerCommands?.AddBookmarkCommand.ExecuteAsync() ?? Task.CompletedTask,
+                ClearBookmarks: () => _readerCommands?.ClearBookmarksCommand.ExecuteAsync() ?? Task.CompletedTask,
+                CloseCurrentDocument: () => _readerCommands?.CloseCurrentDocumentCommand.ExecuteAsync() ?? Task.CompletedTask);
+        }
+
+        private ReaderTabCommandWorkflowController CreateTabCommandWorkflowController()
+        {
+            return new ReaderTabCommandWorkflowController(
+                _readerStatusTextService,
+                new ReaderTabCommandActions(
+                    ActivateTab: tab => _tabActivationWorkflowController!.ActivateTab(tab),
+                    ApplyStatusText: text => StatusToolText = text));
+        }
+
+        private ReaderDocumentCommandWorkflowController CreateDocumentCommandWorkflowController()
+        {
+            return new ReaderDocumentCommandWorkflowController(
+                _filePickerService,
+                _windowPlatformService,
+                new ReaderDocumentCommandContext(
+                    GetWindow: () => this,
+                    GetActiveTab: () => _activeTab,
+                    GetCurrentFilePath: () => _currentFilePath,
+                    GetRotationDegrees: () => _rotationDegrees),
+                new ReaderDocumentCommandProviders(
+                    GetSaveCopyController: () => _saveCopyController,
+                    GetReaderPrintController: () => _readerPrintController),
+                new ReaderDocumentCommandActions(
+                    OpenDocumentAsync: OpenDocumentAsync));
+        }
+
+        private ReaderKeyboardCommandWorkflowController CreateKeyboardCommandWorkflowController()
+        {
+            return new ReaderKeyboardCommandWorkflowController(
+                new ReaderKeyboardCommandContext(
+                    GetActiveTool: () => _activeTool,
+                    GetSelectedText: () => _selectedText),
+                new ReaderKeyboardCommandSurfaces(
+                    GetSearchSurfaceController: () => _searchSurfaceController,
+                    GetFocusController: () => _focusController),
+                new ReaderKeyboardCommandProviders(
+                    GetTransientStateController: () => _transientStateController!,
+                    GetAnnotationWorkflowController: () => _annotationWorkflowController));
+        }
+
+        private ReaderCommandStateController CreateCommandStateController()
+        {
+            return new ReaderCommandStateController(
+                new ReaderCommandStateService(),
+                _zoomOptions);
+        }
+
+        private ReaderToolCommandController CreateToolCommandController()
+        {
+            return new ReaderToolCommandController(
+                new ReaderToolStateService(),
+                _textSelectionOverlayService);
+        }
+
+        private ReaderToolWorkflowController CreateToolWorkflowController()
+        {
+            return new ReaderToolWorkflowController(
+                _toolCommandController,
+                new ReaderToolWorkflowContext(
+                    GetActiveTab: () => _activeTab,
+                    GetActiveTool: () => _activeTool,
+                    IsDarkTheme: () => _isDarkTheme),
+                new ReaderToolWorkflowSurfaces(
+                    GetToolSurfaceController: () => _toolSurfaceController),
+                new ReaderToolWorkflowActions(
+                    SetActiveTool: value => _activeTool = value,
+                    UpdateDocumentUi: () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false)));
+        }
+
+        private ReaderTransientStateController CreateTransientStateController()
+        {
+            return new ReaderTransientStateController(
+                new ReaderTransientStateService(),
+                _readerStatusTextService,
+                new ReaderTransientStateActions(
+                    ClearActiveTool: () => _toolWorkflowController.SetActiveTool(null),
+                    ClearTextSelection: () => _pageInteractionController!.ClearTextSelection(_activeTab),
+                    SetStatusToolText: text => StatusToolText = text,
+                    SetIsUpdatingUi: value => _isUpdatingUi = value,
+                    ApplySearchQuery: query => _searchSurfaceController?.ApplySearchQuery(query),
+                    RunSearchAsync: query => _searchWorkflowController!.RunSearchAsync(query)));
+        }
+    }
+}

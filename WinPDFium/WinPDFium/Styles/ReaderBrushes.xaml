@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <SolidColorBrush x:Key="ReaderTextBrush" Color="#DE000000" />
+    <SolidColorBrush x:Key="ReaderMutedBrush" Color="#8F000000" />
+    <SolidColorBrush x:Key="ReaderFaintBrush" Color="#66000000" />
+    <SolidColorBrush x:Key="ReaderStrokeBrush" Color="#17000000" />
+    <SolidColorBrush x:Key="ReaderStrokeLightBrush" Color="#0D000000" />
+    <SolidColorBrush x:Key="ReaderHoverBrush" Color="#0B000000" />
+    <SolidColorBrush x:Key="ReaderActiveBrush" Color="#16000000" />
+    <SolidColorBrush x:Key="ReaderAccentBrush" Color="#0067C0" />
+    <SolidColorBrush x:Key="ReaderAccentSoftBrush" Color="#1A0067C0" />
+</ResourceDictionary>

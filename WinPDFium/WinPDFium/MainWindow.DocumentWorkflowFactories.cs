@@ -1,0 +1,245 @@
+using WinPDFium.Printing;
+
+namespace WinPDFium
+{
+    public sealed partial class MainWindow
+    {
+        private ReaderDocumentUiController CreateDocumentUiController()
+        {
+            return new ReaderDocumentUiController(
+                new ReaderDocumentUiStateService(),
+                new ReaderDocumentUiContext(
+                    GetDocumentStatusSurfaceController: () => _documentStatusSurfaceController),
+                CreateDocumentUiActions());
+        }
+
+        private ReaderDocumentUiActions CreateDocumentUiActions()
+        {
+            return new ReaderDocumentUiActions(
+                SetTitle: title => Title = title,
+                SetIsUpdatingUi: value => _isUpdatingUi = value,
+                UpdateActiveThumbnail: () => _thumbnailWorkflowController!.UpdateActiveThumbnail(),
+                UpdateSidebarSelections: () => _sidebarChromeController!.UpdateSelections(),
+                UpdateSearchStatus: () => _searchWorkflowController!.UpdateStatus(),
+                UpdateCommandState: () => _chromeWorkflowController!.UpdateCommandState(),
+                UpdateToolbarLayout: () => _chromeWorkflowController!.UpdateToolbarLayout(),
+                UpdateOverlayScrollbar: () => _overlayScrollbarWorkflowController!.UpdateDocumentScrollbar(),
+                QueueOverlayScrollbarUpdate: () => DispatcherQueue.TryEnqueue(() => _overlayScrollbarWorkflowController!.UpdateDocumentScrollbar()),
+                HookActiveSidebarScrollViewer: () => _overlayScrollbarWorkflowController!.HookActiveSidebarScrollViewer(),
+                UpdateSidebarOverlayScrollbar: () => _overlayScrollbarWorkflowController!.UpdateSidebarScrollbar(),
+                QueueSidebarOverlayScrollbarUpdate: () => DispatcherQueue.TryEnqueue(() => _overlayScrollbarWorkflowController!.UpdateSidebarScrollbar()));
+        }
+
+        private DocumentStateRestoreController CreateDocumentStateRestoreController()
+        {
+            return new DocumentStateRestoreController(
+                _zoomOptions,
+                _annotationRestorePlanner,
+                _pageWorkPlanner,
+                _memoryPressurePolicy,
+                _documentStateStore,
+                _readerStatusTextService,
+                item => _sidebarContentController!.PrepareBookmarkItem(item),
+                tab => _pageLayoutWorkflowController!.UpdatePageDisplaySizes(tab),
+                _sessionStateController.IsActiveTab,
+                _sessionStateController.IsTabAlive,
+                tab => _memoryPressureController.Apply(tab),
+                () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false));
+        }
+
+        private DocumentStateSaveController CreateDocumentStateSaveController()
+        {
+            return new DocumentStateSaveController(
+                _documentStateStore,
+                _readerStatusTextService,
+                _sessionStateController.IsActiveTab,
+                text => StatusToolText = text);
+        }
+
+        private ReaderDocumentStateWorkflowController CreateDocumentStateWorkflowController()
+        {
+            return new ReaderDocumentStateWorkflowController(
+                _documentStateRestoreController,
+                _documentStateSaveController,
+                () => _activeTab,
+                text => StatusToolText = text);
+        }
+
+        private ReaderSidebarContentController CreateSidebarContentController()
+        {
+            return new ReaderSidebarContentController(
+                _bookmarkService,
+                _outlineService,
+                _readerStatusTextService,
+                () => _activeTab,
+                _sessionStateController.IsActiveTab,
+                _sessionStateController.IsDocumentSessionAlive,
+                () => _isDarkTheme,
+                tab => _sidebarChromeController!.SetTab(tab, _isDarkTheme),
+                text => StatusToolText = text,
+                () => _sidebarSurfaceController?.ClearBookmarkSelection(),
+                index => _sidebarSurfaceController?.SelectBookmarkIndex(index),
+                () => _sidebarChromeController.UpdateChrome(),
+                () => _chromeWorkflowController!.UpdateCommandState(),
+                tab => _documentStateWorkflowController!.Save(tab));
+        }
+
+        private ReaderOpenFailureController CreateOpenFailureController()
+        {
+            return new ReaderOpenFailureController(
+                new ReaderOpenFailureContext(
+                    IsTabAlive: tab => _tabs.Contains(tab),
+                    IsActiveTab: _sessionStateController.IsActiveTab),
+                new ReaderOpenFailureActions(
+                    ActivateTab: tab => _tabActivationWorkflowController!.ActivateTab(tab),
+                    ResetDocumentView: () => _documentResetController!.Reset(clearPath: true),
+                    ShowOpenErrorAsync: message => _readerDialogController!.ShowErrorAsync("无法打开 PDF", message)));
+        }
+
+        private ReaderOpenDocumentWorkflowController CreateOpenDocumentWorkflowController()
+        {
+            return new ReaderOpenDocumentWorkflowController(
+                _documentOpenService,
+                _openDocumentSessionController,
+                _openDocumentPagePreparationController,
+                _openDocumentFirstPageController,
+                _documentBackgroundWorkController,
+                _documentPageSizeController,
+                _workCancellationController,
+                _openFailureController,
+                CreateOpenDocumentContext(),
+                CreateOpenDocumentActions());
+        }
+
+        private ReaderOpenDocumentContext CreateOpenDocumentContext()
+        {
+            return new ReaderOpenDocumentContext(
+                GetActiveTab: () => _activeTab,
+                IsTabAlive: tab => _tabs.Contains(tab),
+                IsActiveTab: _sessionStateController.IsActiveTab,
+                GetPagePlaceholderController: () => _openDocumentPagePlaceholderController,
+                GetDocumentSurfaceController: () => _documentSurfaceController,
+                GetPageIndex: () => _pageIndex);
+        }
+
+        private ReaderOpenDocumentActions CreateOpenDocumentActions()
+        {
+            return new ReaderOpenDocumentActions(
+                CancelAllWork: () => _workCancellationController.CancelAll(),
+                ActivateTab: tab => _tabActivationWorkflowController!.ActivateTab(tab),
+                DisposeDocument: () => _engine = null,
+                ResetDocumentView: clearPath => _documentResetController!.Reset(clearPath),
+                SetIsLoadingDocument: value => _isLoadingDocument = value,
+                SetRenderingState: isRendering => _chromeWorkflowController!.SetRenderingState(isRendering),
+                UpdateCommandState: () => _chromeWorkflowController!.UpdateCommandState(),
+                SetSidebarTab: tab => _sidebarChromeController!.SetTab(tab, _isDarkTheme),
+                UpdateDocumentUi: deferHeavyChrome => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome),
+                RestoreLoadedDocumentPosition: () => _tabActivationWorkflowController!.RestoreLoadedDocumentPosition(),
+                QueueDeferredChromeUpdate: () => _deferredChromeUpdateController?.QueueDeferredChromeUpdate(),
+                LoadDocumentStateMetadataAsync: (tab, filePath, cancellationToken) => _documentStateWorkflowController!.LoadMetadataAsync(
+                    tab,
+                    filePath,
+                    cancellationToken),
+                RenderPagesAroundAsync: (pageIndex, currentPageOnly, previewOnly, performanceMonitor) => _pageRenderWorkflowController!.RenderPagesAroundAsync(
+                    pageIndex,
+                    currentPageOnly,
+                    previewOnly,
+                    performanceMonitor),
+                BuildOutlineItemsAsync: (tab, engine, cancellationToken) => _sidebarContentController.BuildOutlineItemsAsync(
+                    tab,
+                    engine,
+                    cancellationToken),
+                LoadDocumentAnnotationsAsync: (tab, filePath, cancellationToken) => _documentStateWorkflowController!.LoadAnnotationsAsync(
+                    tab,
+                    filePath,
+                    cancellationToken),
+                StartThumbnailRendering: performanceMonitor => _thumbnailWorkflowController!.StartRendering(performanceMonitor));
+        }
+
+        private ReaderDocumentResetController CreateDocumentResetController()
+        {
+            return new ReaderDocumentResetController(
+                _visiblePageWindowController,
+                _openDocumentSessionController,
+                new ReaderDocumentResetContext(
+                    GetActiveTab: () => _activeTab,
+                    GetIsDarkTheme: () => _isDarkTheme),
+                new ReaderDocumentResetActions(
+                    CancelAllWork: () => _workCancellationController.CancelAll(),
+                    SetActiveTool: value => _activeTool = value,
+                    SetIsUpdatingUi: value => _isUpdatingUi = value,
+                    UpdateDocumentUi: () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
+                    UpdateCommandState: () => _chromeWorkflowController!.UpdateCommandState()),
+                new ReaderDocumentResetSurfaces(
+                    GetToolSurfaceController: () => _toolSurfaceController,
+                    GetDocumentSurfaceController: () => _documentSurfaceController));
+        }
+
+        private PrintDocumentController CreatePrintDocumentController()
+        {
+            return new PrintDocumentController(
+                new PrintPageElementFactory(_printPageLayoutPlanner, _printOptions),
+                _printStatusService,
+                new PrintDocumentContext(
+                    IsTabAlive: tab => _tabs.Contains(tab)),
+                new PrintDocumentActions(
+                    SetStatusText: text => StatusToolText = text,
+                    EnqueueOnUiThread: action => DispatcherQueue.TryEnqueue(() => action())));
+        }
+
+        private ReaderShutdownController CreateShutdownController()
+        {
+            return new ReaderShutdownController(
+                new ReaderShutdownProviders(
+                    GetPrintDocumentController: () => _printDocumentController,
+                    GetWindowFrameSurfaceController: () => _windowFrameSurfaceController),
+                new ReaderShutdownActions(
+                    CaptureActiveTabScrollPosition: () => _tabActivationWorkflowController!.CaptureActiveTabScrollPosition(),
+                    CancelAllWork: () => _workCancellationController.CancelAll(),
+                    SaveDocumentState: tab => _documentStateWorkflowController!.Save(tab)),
+                _pageRenderController,
+                _printSourceService);
+        }
+
+        private ReaderPrintController CreateReaderPrintController()
+        {
+            return new ReaderPrintController(
+                _printDocumentController!,
+                _printRoutingService,
+                _printSourceService,
+                _annotationExportMapper,
+                _printOptions,
+                new ReaderPrintContext(
+                    GetWindowHandle: () => _windowPlatformService.GetWindowHandle(this)),
+                new ReaderPrintActions(
+                    SetStatusText: text => StatusToolText = text,
+                    PrintWithShell: _windowPlatformService.PrintWithShell,
+                    ShowErrorAsync: (title, message) => _readerDialogController!.ShowErrorAsync(title, message)));
+        }
+
+        private ReaderSaveCopyController CreateSaveCopyController()
+        {
+            return new ReaderSaveCopyController(
+                _filePickerService,
+                _annotationExportMapper,
+                _documentExportService,
+                _documentExportStatusService,
+                new ReaderSaveCopyContext(
+                    GetWindowHandle: () => _windowPlatformService.GetWindowHandle(this)),
+                new ReaderSaveCopyActions(
+                    SaveDocumentState: (tab, path, includeAnnotations) => _documentStateWorkflowController!.Save(
+                        tab,
+                        path,
+                        includeAnnotations: includeAnnotations),
+                    SetStatusText: text => StatusToolText = text,
+                    ShowErrorAsync: (title, message) => _readerDialogController!.ShowErrorAsync(title, message)));
+        }
+
+        private OpenDocumentSessionController CreateOpenDocumentSessionController()
+        {
+            return new OpenDocumentSessionController(
+                _zoomOptions,
+                query => _searchSurfaceController?.ApplySearchQuery(query));
+        }
+    }
+}
