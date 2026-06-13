@@ -10,36 +10,41 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record PageRenderSessionContext(
+    Func<PdfDocumentTabViewModel, PdfiumEngine, bool> IsDocumentSessionAlive);
+
+internal sealed record PageRenderViewportContext(
+    Func<double> GetViewportTop,
+    Func<double> GetViewportHeight,
+    Func<double[]> GetPageDisplayHeights);
+
+internal sealed record PageRenderActions(
+    Func<PdfDocumentTabViewModel, PdfOpenPerformanceMonitor?, PdfMemoryPressureSnapshot> ApplyMemoryPressurePolicy);
+
 internal sealed class PageRenderController : IDisposable
 {
     private readonly RenderCoordinator _renderCoordinator = new();
     private readonly PdfRenderOptions _renderOptions;
     private readonly PdfPageWorkPlanner _pageWorkPlanner;
     private readonly ReaderPageLayoutOptions _pageLayoutOptions;
-    private readonly Func<PdfDocumentTabViewModel, PdfiumEngine, bool> _isDocumentSessionAlive;
-    private readonly Func<PdfDocumentTabViewModel, PdfOpenPerformanceMonitor?, PdfMemoryPressureSnapshot> _applyMemoryPressurePolicy;
-    private readonly Func<double> _getViewportTop;
-    private readonly Func<double> _getViewportHeight;
-    private readonly Func<double[]> _getPageDisplayHeights;
+    private readonly PageRenderSessionContext _sessionContext;
+    private readonly PageRenderViewportContext _viewportContext;
+    private readonly PageRenderActions _actions;
 
     public PageRenderController(
         PdfRenderOptions renderOptions,
         PdfPageWorkPlanner pageWorkPlanner,
         ReaderPageLayoutOptions pageLayoutOptions,
-        Func<PdfDocumentTabViewModel, PdfiumEngine, bool> isDocumentSessionAlive,
-        Func<PdfDocumentTabViewModel, PdfOpenPerformanceMonitor?, PdfMemoryPressureSnapshot> applyMemoryPressurePolicy,
-        Func<double> getViewportTop,
-        Func<double> getViewportHeight,
-        Func<double[]> getPageDisplayHeights)
+        PageRenderSessionContext sessionContext,
+        PageRenderViewportContext viewportContext,
+        PageRenderActions actions)
     {
         _renderOptions = renderOptions;
         _pageWorkPlanner = pageWorkPlanner;
         _pageLayoutOptions = pageLayoutOptions;
-        _isDocumentSessionAlive = isDocumentSessionAlive;
-        _applyMemoryPressurePolicy = applyMemoryPressurePolicy;
-        _getViewportTop = getViewportTop;
-        _getViewportHeight = getViewportHeight;
-        _getPageDisplayHeights = getPageDisplayHeights;
+        _sessionContext = sessionContext;
+        _viewportContext = viewportContext;
+        _actions = actions;
     }
 
     public bool IsRendering => _renderCoordinator.IsRendering;
@@ -142,8 +147,8 @@ internal sealed class PageRenderController : IDisposable
             return (Array.Empty<PdfPageRenderCandidate>(), Array.Empty<PdfPageRenderCandidate>());
         }
 
-        double viewportTop = Math.Max(0, _getViewportTop());
-        double viewportHeight = _getViewportHeight();
+        double viewportTop = Math.Max(0, _viewportContext.GetViewportTop());
+        double viewportHeight = _viewportContext.GetViewportHeight();
         if (viewportHeight <= 0)
         {
             return (Array.Empty<PdfPageRenderCandidate>(), Array.Empty<PdfPageRenderCandidate>());
@@ -172,7 +177,7 @@ internal sealed class PageRenderController : IDisposable
         PdfOpenPerformanceMonitor? performanceMonitor,
         CancellationToken cancellationToken)
     {
-        if (!_isDocumentSessionAlive(tab, engine) || pageIndex < 0 || pageIndex >= pages.Count)
+        if (!_sessionContext.IsDocumentSessionAlive(tab, engine) || pageIndex < 0 || pageIndex >= pages.Count)
         {
             return;
         }
@@ -257,7 +262,7 @@ internal sealed class PageRenderController : IDisposable
             cancellationToken: cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (_isDocumentSessionAlive(tab, engine))
+        if (_sessionContext.IsDocumentSessionAlive(tab, engine))
         {
             WriteableBitmap previewBitmap = await PdfBitmapFactory.CreateAsync(preview.Pixels, cancellationToken);
             page.MarkRendered(previewBitmap, PdfPageRenderQuality.Preview);
@@ -286,11 +291,11 @@ internal sealed class PageRenderController : IDisposable
             cancellationToken: cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (_isDocumentSessionAlive(tab, engine))
+        if (_sessionContext.IsDocumentSessionAlive(tab, engine))
         {
             WriteableBitmap bitmap = await PdfBitmapFactory.CreateAsync(result.Pixels, cancellationToken);
             tab.BitmapCache.Set(cacheKey, bitmap, result.PixelWidth, result.PixelHeight);
-            _applyMemoryPressurePolicy(tab, performanceMonitor);
+            _actions.ApplyMemoryPressurePolicy(tab, performanceMonitor);
             page.MarkRendered(bitmap);
         }
     }
@@ -305,7 +310,7 @@ internal sealed class PageRenderController : IDisposable
         PdfOpenPerformanceMonitor? performanceMonitor,
         CancellationToken cancellationToken)
     {
-        if (!_isDocumentSessionAlive(tab, engine))
+        if (!_sessionContext.IsDocumentSessionAlive(tab, engine))
         {
             return;
         }
@@ -341,7 +346,7 @@ internal sealed class PageRenderController : IDisposable
                 cancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!_isDocumentSessionAlive(tab, engine) ||
+            if (!_sessionContext.IsDocumentSessionAlive(tab, engine) ||
                 page.PageIndex >= tab.Pages.Count)
             {
                 return;
@@ -362,7 +367,7 @@ internal sealed class PageRenderController : IDisposable
         if (page.Tiles.Count > 0)
         {
             page.StatusText = string.Empty;
-            _applyMemoryPressurePolicy(tab, performanceMonitor);
+            _actions.ApplyMemoryPressurePolicy(tab, performanceMonitor);
         }
     }
 
@@ -387,7 +392,7 @@ internal sealed class PageRenderController : IDisposable
         double renderDpi,
         int rotationDegrees)
     {
-        double viewportHeight = _getViewportHeight();
+        double viewportHeight = _viewportContext.GetViewportHeight();
         HashSet<PdfTileIndex> existingTiles = page.Tiles
             .Select(tile => new PdfTileIndex(tile.TileX, tile.TileY))
             .ToHashSet();
@@ -395,7 +400,7 @@ internal sealed class PageRenderController : IDisposable
         return PdfRenderGeometryPlanner.BuildVisibleTileRequests(
             CreateRenderPageGeometry(page),
             GetPageTopOffset(page.PageIndex),
-            new PdfRenderViewport(Math.Max(0, _getViewportTop()), viewportHeight),
+            new PdfRenderViewport(Math.Max(0, _viewportContext.GetViewportTop()), viewportHeight),
             zoom,
             renderDpi,
             rotationDegrees,
@@ -408,7 +413,7 @@ internal sealed class PageRenderController : IDisposable
     private double GetPageTopOffset(int pageIndex)
     {
         return PageScrollGeometryPlanner.GetPageBoundaryOffset(
-            _getPageDisplayHeights(),
+            _viewportContext.GetPageDisplayHeights(),
             pageIndex,
             _pageLayoutOptions.PageStackTopPadding,
             _pageLayoutOptions.PageBlockExtraHeight);

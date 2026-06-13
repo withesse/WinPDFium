@@ -6,29 +6,28 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record TextSelectionCompletionActions(
+    Action<string> SetStatusText,
+    Action UpdateCommandState,
+    Func<string, string, Task> ShowErrorAsync);
+
 internal sealed class TextSelectionCompletionController
 {
     private readonly ReaderPageInteractionController _pageInteractionController;
     private readonly TextSelectionOverlayService _textSelectionOverlayService;
     private readonly ReaderStatusTextService _statusTextService;
-    private readonly Action<string> _setStatusText;
-    private readonly Action _updateCommandState;
-    private readonly Func<string, string, Task> _showErrorAsync;
+    private readonly TextSelectionCompletionActions _actions;
 
     public TextSelectionCompletionController(
         ReaderPageInteractionController pageInteractionController,
         TextSelectionOverlayService textSelectionOverlayService,
         ReaderStatusTextService statusTextService,
-        Action<string> setStatusText,
-        Action updateCommandState,
-        Func<string, string, Task> showErrorAsync)
+        TextSelectionCompletionActions actions)
     {
         _pageInteractionController = pageInteractionController;
         _textSelectionOverlayService = textSelectionOverlayService;
         _statusTextService = statusTextService;
-        _setStatusText = setStatusText;
-        _updateCommandState = updateCommandState;
-        _showErrorAsync = showErrorAsync;
+        _actions = actions;
     }
 
     public async Task CompleteAsync(
@@ -54,7 +53,7 @@ internal sealed class TextSelectionCompletionController
         if (!request.ShouldQuery)
         {
             _textSelectionOverlayService.Clear(tab);
-            _setStatusText(_statusTextService.NoTextSelected());
+            _actions.SetStatusText(_statusTextService.NoTextSelected());
             return;
         }
 
@@ -75,17 +74,17 @@ internal sealed class TextSelectionCompletionController
                 rotationDegrees,
                 isDarkTheme))
             {
-                _setStatusText(_statusTextService.NoTextSelected());
+                _actions.SetStatusText(_statusTextService.NoTextSelected());
                 return;
             }
 
-            _setStatusText(_statusTextService.TextSelected(tab.SelectedText));
-            _updateCommandState();
+            _actions.SetStatusText(_statusTextService.TextSelected(tab.SelectedText));
+            _actions.UpdateCommandState();
         }
         catch (Exception ex)
         {
             _pageInteractionController.ClearTextSelection(tab);
-            await _showErrorAsync("选择文本失败", ex.Message);
+            await _actions.ShowErrorAsync("选择文本失败", ex.Message);
         }
     }
 }

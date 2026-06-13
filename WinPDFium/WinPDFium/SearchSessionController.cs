@@ -7,6 +7,17 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record SearchSessionContext(
+    Func<PdfDocumentTabViewModel, bool> IsActiveTab,
+    Func<PdfDocumentTabViewModel, PdfiumEngine, string, bool> IsSearchSessionAlive);
+
+internal sealed record SearchSessionActions(
+    Action UpdateSearchStatus,
+    Action UpdateSearchHighlightOverlays,
+    Action<string> SetSearchStatusText,
+    Func<int, Task> NavigateToSearchHitAsync,
+    Func<string, string, Task> ShowErrorAsync);
+
 internal sealed class SearchSessionController
 {
     private readonly SearchService _searchService;
@@ -14,13 +25,8 @@ internal sealed class SearchSessionController
     private readonly SearchHighlightOverlayService _searchHighlightOverlayService;
     private readonly SearchUiOptions _searchUiOptions;
     private readonly PdfPageWorkPlanner _pageWorkPlanner;
-    private readonly Func<PdfDocumentTabViewModel, bool> _isActiveTab;
-    private readonly Func<PdfDocumentTabViewModel, PdfiumEngine, string, bool> _isSearchSessionAlive;
-    private readonly Action _updateSearchStatus;
-    private readonly Action _updateSearchHighlightOverlays;
-    private readonly Action<string> _setSearchStatusText;
-    private readonly Func<int, Task> _navigateToSearchHitAsync;
-    private readonly Func<string, string, Task> _showErrorAsync;
+    private readonly SearchSessionContext _context;
+    private readonly SearchSessionActions _actions;
     private CancellationTokenSource? _searchCancellation;
 
     public SearchSessionController(
@@ -29,26 +35,16 @@ internal sealed class SearchSessionController
         SearchHighlightOverlayService searchHighlightOverlayService,
         SearchUiOptions searchUiOptions,
         PdfPageWorkPlanner pageWorkPlanner,
-        Func<PdfDocumentTabViewModel, bool> isActiveTab,
-        Func<PdfDocumentTabViewModel, PdfiumEngine, string, bool> isSearchSessionAlive,
-        Action updateSearchStatus,
-        Action updateSearchHighlightOverlays,
-        Action<string> setSearchStatusText,
-        Func<int, Task> navigateToSearchHitAsync,
-        Func<string, string, Task> showErrorAsync)
+        SearchSessionContext context,
+        SearchSessionActions actions)
     {
         _searchService = searchService;
         _searchUiStateService = searchUiStateService;
         _searchHighlightOverlayService = searchHighlightOverlayService;
         _searchUiOptions = searchUiOptions;
         _pageWorkPlanner = pageWorkPlanner;
-        _isActiveTab = isActiveTab;
-        _isSearchSessionAlive = isSearchSessionAlive;
-        _updateSearchStatus = updateSearchStatus;
-        _updateSearchHighlightOverlays = updateSearchHighlightOverlays;
-        _setSearchStatusText = setSearchStatusText;
-        _navigateToSearchHitAsync = navigateToSearchHitAsync;
-        _showErrorAsync = showErrorAsync;
+        _context = context;
+        _actions = actions;
     }
 
     public async Task RunAsync(string query, PdfDocumentTabViewModel tab)
@@ -65,9 +61,9 @@ internal sealed class SearchSessionController
         tab.SearchHits.Clear();
         _searchHighlightOverlayService.ClearHighlights(tab.Pages);
         tab.ActiveSearchIndex = startState.ActiveSearchIndex;
-        if (_isActiveTab(tab))
+        if (_context.IsActiveTab(tab))
         {
-            _updateSearchStatus();
+            _actions.UpdateSearchStatus();
         }
 
         if (!startState.ShouldSearch || engine is null)
@@ -77,9 +73,9 @@ internal sealed class SearchSessionController
 
         using var cancellation = new CancellationTokenSource();
         _searchCancellation = cancellation;
-        if (_isActiveTab(tab))
+        if (_context.IsActiveTab(tab))
         {
-            _setSearchStatusText(startState.SearchStatusText);
+            _actions.SetSearchStatusText(startState.SearchStatusText);
         }
 
         try
@@ -98,7 +94,7 @@ internal sealed class SearchSessionController
             {
                 cancellation.Token.ThrowIfCancellationRequested();
 
-                if (!_isSearchSessionAlive(tab, engine, sessionQuery))
+                if (!_context.IsSearchSessionAlive(tab, engine, sessionQuery))
                 {
                     return false;
                 }
@@ -115,27 +111,27 @@ internal sealed class SearchSessionController
                 }
 
                 tab.SearchResults = results.ToArray();
-                if (!_isActiveTab(tab))
+                if (!_context.IsActiveTab(tab))
                 {
                     return true;
                 }
 
-                _updateSearchHighlightOverlays();
-                _updateSearchStatus();
+                _actions.UpdateSearchHighlightOverlays();
+                _actions.UpdateSearchStatus();
 
                 if (!navigatedToFirstHit && tab.SearchHits.Count > 0)
                 {
                     navigatedToFirstHit = true;
-                    await _navigateToSearchHitAsync(0);
+                    await _actions.NavigateToSearchHitAsync(0);
                 }
 
                 return true;
             },
                 cancellation.Token);
 
-            if (_isActiveTab(tab))
+            if (_context.IsActiveTab(tab))
             {
-                _updateSearchStatus();
+                _actions.UpdateSearchStatus();
             }
         }
         catch (OperationCanceledException)
@@ -146,12 +142,12 @@ internal sealed class SearchSessionController
         }
         catch (Exception ex)
         {
-            if (_isActiveTab(tab))
+            if (_context.IsActiveTab(tab))
             {
-                _setSearchStatusText("搜索失败");
+                _actions.SetSearchStatusText("搜索失败");
             }
 
-            await _showErrorAsync("搜索失败", ex.Message);
+            await _actions.ShowErrorAsync("搜索失败", ex.Message);
         }
         finally
         {

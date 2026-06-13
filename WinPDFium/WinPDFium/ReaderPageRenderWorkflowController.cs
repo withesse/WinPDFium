@@ -5,29 +5,29 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record ReaderPageRenderWorkflowContext(
+    Func<PdfDocumentTabViewModel> GetActiveTab,
+    Func<double> GetRenderDpi);
+
+internal sealed record ReaderPageRenderWorkflowActions(
+    Action<bool> SetRenderingState,
+    Action UpdateCommandState,
+    Func<string, string, Task> ShowErrorAsync);
+
 internal sealed class ReaderPageRenderWorkflowController
 {
     private readonly PageRenderController _pageRenderController;
-    private readonly Func<PdfDocumentTabViewModel> _getActiveTab;
-    private readonly Func<double> _getRenderDpi;
-    private readonly Action<bool> _setRenderingState;
-    private readonly Action _updateCommandState;
-    private readonly Func<string, string, Task> _showErrorAsync;
+    private readonly ReaderPageRenderWorkflowContext _context;
+    private readonly ReaderPageRenderWorkflowActions _actions;
 
     public ReaderPageRenderWorkflowController(
         PageRenderController pageRenderController,
-        Func<PdfDocumentTabViewModel> getActiveTab,
-        Func<double> getRenderDpi,
-        Action<bool> setRenderingState,
-        Action updateCommandState,
-        Func<string, string, Task> showErrorAsync)
+        ReaderPageRenderWorkflowContext context,
+        ReaderPageRenderWorkflowActions actions)
     {
         _pageRenderController = pageRenderController;
-        _getActiveTab = getActiveTab;
-        _getRenderDpi = getRenderDpi;
-        _setRenderingState = setRenderingState;
-        _updateCommandState = updateCommandState;
-        _showErrorAsync = showErrorAsync;
+        _context = context;
+        _actions = actions;
     }
 
     public async Task RenderPagesAroundAsync(
@@ -37,14 +37,14 @@ internal sealed class ReaderPageRenderWorkflowController
         PdfOpenPerformanceMonitor? performanceMonitor = null)
     {
         await _pageRenderController.RenderPagesAroundAsync(
-            _getActiveTab(),
+            _context.GetActiveTab(),
             pageIndex,
-            _getRenderDpi(),
+            _context.GetRenderDpi(),
             currentPageOnly,
             previewOnly,
             performanceMonitor,
-            _setRenderingState,
-            _updateCommandState,
-            _showErrorAsync);
+            _actions.SetRenderingState,
+            _actions.UpdateCommandState,
+            _actions.ShowErrorAsync);
     }
 }

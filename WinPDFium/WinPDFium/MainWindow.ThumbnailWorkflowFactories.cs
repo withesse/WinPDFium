@@ -6,7 +6,8 @@ namespace WinPDFium
         {
             return new FirstPageThumbnailController(
                 _thumbnailService,
-                tab => _tabs.Contains(tab) && ReferenceEquals(_activeTab, tab));
+                new FirstPageThumbnailContext(
+                    IsActiveTabAlive: tab => _tabs.Contains(tab) && ReferenceEquals(_activeTab, tab)));
         }
 
         private OpenDocumentFirstPageController CreateOpenDocumentFirstPageController()
@@ -21,8 +22,10 @@ namespace WinPDFium
                 _thumbnailService,
                 _thumbnailRenderDelayPolicy,
                 _memoryPressurePolicy,
-                (tab, performanceMonitor) => _memoryPressureController.Apply(tab, performanceMonitor),
-                _sessionStateController.IsDocumentSessionAlive);
+                new ThumbnailRenderContext(
+                    IsDocumentSessionAlive: _sessionStateController.IsDocumentSessionAlive),
+                new ThumbnailRenderActions(
+                    ApplyMemoryPressurePolicy: (tab, performanceMonitor) => _memoryPressureController.Apply(tab, performanceMonitor)));
         }
 
         private ReaderThumbnailWorkflowController CreateThumbnailWorkflowController()

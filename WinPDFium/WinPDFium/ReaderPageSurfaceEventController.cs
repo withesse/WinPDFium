@@ -4,46 +4,44 @@ using Microsoft.UI.Xaml.Input;
 
 namespace WinPDFium;
 
+internal sealed record ReaderPageSurfaceEventContext(
+    Func<PdfDocumentTabViewModel> GetActiveTab,
+    Func<string?> GetActiveTool);
+
+internal sealed record ReaderPageSurfaceEventActions(
+    Action<string> SetStatusToolText,
+    Func<PdfDocumentTabViewModel, bool> SaveDocumentState,
+    Func<PdfPageViewModel, Windows.Foundation.Point, Task> AddCommentAnnotationAsync,
+    Func<PdfPageViewModel, Windows.Foundation.Point, Windows.Foundation.Point, Task> CompleteTextSelectionAsync);
+
 internal sealed class ReaderPageSurfaceEventController
 {
     private readonly ReaderPageInteractionController _pageInteractionController;
     private readonly ReaderStatusTextService _statusTextService;
-    private readonly Func<PdfDocumentTabViewModel> _getActiveTab;
-    private readonly Func<string?> _getActiveTool;
-    private readonly Action<string> _setStatusToolText;
-    private readonly Func<PdfDocumentTabViewModel, bool> _saveDocumentState;
-    private readonly Func<PdfPageViewModel, Windows.Foundation.Point, Task> _addCommentAnnotationAsync;
-    private readonly Func<PdfPageViewModel, Windows.Foundation.Point, Windows.Foundation.Point, Task> _completeTextSelectionAsync;
+    private readonly ReaderPageSurfaceEventContext _context;
+    private readonly ReaderPageSurfaceEventActions _actions;
 
     public ReaderPageSurfaceEventController(
         ReaderPageInteractionController pageInteractionController,
         ReaderStatusTextService statusTextService,
-        Func<PdfDocumentTabViewModel> getActiveTab,
-        Func<string?> getActiveTool,
-        Action<string> setStatusToolText,
-        Func<PdfDocumentTabViewModel, bool> saveDocumentState,
-        Func<PdfPageViewModel, Windows.Foundation.Point, Task> addCommentAnnotationAsync,
-        Func<PdfPageViewModel, Windows.Foundation.Point, Windows.Foundation.Point, Task> completeTextSelectionAsync)
+        ReaderPageSurfaceEventContext context,
+        ReaderPageSurfaceEventActions actions)
     {
         _pageInteractionController = pageInteractionController;
         _statusTextService = statusTextService;
-        _getActiveTab = getActiveTab;
-        _getActiveTool = getActiveTool;
-        _setStatusToolText = setStatusToolText;
-        _saveDocumentState = saveDocumentState;
-        _addCommentAnnotationAsync = addCommentAnnotationAsync;
-        _completeTextSelectionAsync = completeTextSelectionAsync;
+        _context = context;
+        _actions = actions;
     }
 
     public async Task HandleTappedAsync(object sender, TappedRoutedEventArgs e)
     {
-        ReaderPageTapResult result = _pageInteractionController.GetTapResult(e, sender, _getActiveTool());
+        ReaderPageTapResult result = _pageInteractionController.GetTapResult(e, sender, _context.GetActiveTool());
         if (!result.Handled || result.Page is null)
         {
             return;
         }
 
-        await _addCommentAnnotationAsync(result.Page, result.Point);
+        await _actions.AddCommentAnnotationAsync(result.Page, result.Point);
         e.Handled = true;
     }
 
@@ -52,8 +50,8 @@ internal sealed class ReaderPageSurfaceEventController
         ReaderPagePointerPressResult result = _pageInteractionController.HandlePointerPressed(
             e,
             sender,
-            _getActiveTool(),
-            () => _pageInteractionController.ClearTextSelection(_getActiveTab()));
+            _context.GetActiveTool(),
+            () => _pageInteractionController.ClearTextSelection(_context.GetActiveTab()));
         if (!result.Handled)
         {
             return;
@@ -61,7 +59,7 @@ internal sealed class ReaderPageSurfaceEventController
 
         if (result.StartedTextSelection)
         {
-            _setStatusToolText(_statusTextService.TextSelectionStarted());
+            _actions.SetStatusToolText(_statusTextService.TextSelectionStarted());
         }
 
         e.Handled = true;
@@ -69,7 +67,7 @@ internal sealed class ReaderPageSurfaceEventController
 
     public void HandlePointerMoved(PointerRoutedEventArgs e)
     {
-        if (_pageInteractionController.HandlePointerMoved(e, _getActiveTool()))
+        if (_pageInteractionController.HandlePointerMoved(e, _context.GetActiveTool()))
         {
             e.Handled = true;
         }
@@ -77,7 +75,7 @@ internal sealed class ReaderPageSurfaceEventController
 
     public async Task HandlePointerReleasedAsync(PointerRoutedEventArgs e)
     {
-        ReaderPagePointerReleaseResult result = _pageInteractionController.HandlePointerReleased(e, _getActiveTool());
+        ReaderPagePointerReleaseResult result = _pageInteractionController.HandlePointerReleased(e, _context.GetActiveTool());
         if (!result.Handled)
         {
             return;
@@ -85,7 +83,7 @@ internal sealed class ReaderPageSurfaceEventController
 
         if (result.ShouldCompleteTextSelection && result.TextSelection.Page is not null)
         {
-            await _completeTextSelectionAsync(
+            await _actions.CompleteTextSelectionAsync(
                 result.TextSelection.Page,
                 result.TextSelection.StartPoint,
                 result.TextSelection.EndPoint);
@@ -119,7 +117,7 @@ internal sealed class ReaderPageSurfaceEventController
             return;
         }
 
-        _setStatusToolText(_statusTextService.AnnotationGestureCompleted(_getActiveTool()));
-        _saveDocumentState(_getActiveTab());
+        _actions.SetStatusToolText(_statusTextService.AnnotationGestureCompleted(_context.GetActiveTool()));
+        _actions.SaveDocumentState(_context.GetActiveTab());
     }
 }

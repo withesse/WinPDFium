@@ -3,29 +3,24 @@ using System.Threading.Tasks;
 
 namespace WinPDFium;
 
+internal sealed record ReaderPageNavigationActions(
+    Action<int> SetPageIndex,
+    Action UpdateDocumentUi,
+    Action<int> ScrollToPage,
+    Func<int, Task> RenderPagesAroundAsync,
+    Func<PdfDocumentTabViewModel, bool> SaveDocumentState);
+
 internal sealed class ReaderPageNavigationController
 {
     private readonly PageNavigationService _pageNavigationService;
-    private readonly Action<int> _setPageIndex;
-    private readonly Action _updateDocumentUi;
-    private readonly Action<int> _scrollToPage;
-    private readonly Func<int, Task> _renderPagesAroundAsync;
-    private readonly Func<PdfDocumentTabViewModel, bool> _saveDocumentState;
+    private readonly ReaderPageNavigationActions _actions;
 
     public ReaderPageNavigationController(
         PageNavigationService pageNavigationService,
-        Action<int> setPageIndex,
-        Action updateDocumentUi,
-        Action<int> scrollToPage,
-        Func<int, Task> renderPagesAroundAsync,
-        Func<PdfDocumentTabViewModel, bool> saveDocumentState)
+        ReaderPageNavigationActions actions)
     {
         _pageNavigationService = pageNavigationService;
-        _setPageIndex = setPageIndex;
-        _updateDocumentUi = updateDocumentUi;
-        _scrollToPage = scrollToPage;
-        _renderPagesAroundAsync = renderPagesAroundAsync;
-        _saveDocumentState = saveDocumentState;
+        _actions = actions;
     }
 
     public async Task CommitPageNumberAsync(
@@ -34,7 +29,7 @@ internal sealed class ReaderPageNavigationController
     {
         if (tab.Engine is null)
         {
-            _updateDocumentUi();
+            _actions.UpdateDocumentUi();
             return;
         }
 
@@ -43,7 +38,7 @@ internal sealed class ReaderPageNavigationController
             tab.Pages.Count);
         if (!result.ShouldNavigate)
         {
-            _updateDocumentUi();
+            _actions.UpdateDocumentUi();
             return;
         }
 
@@ -61,15 +56,15 @@ internal sealed class ReaderPageNavigationController
         }
 
         int pageIndex = _pageNavigationService.ClampPageIndex(requestedPageIndex, tab.Pages.Count);
-        _setPageIndex(pageIndex);
-        _updateDocumentUi();
+        _actions.SetPageIndex(pageIndex);
+        _actions.UpdateDocumentUi();
 
         if (scroll)
         {
-            _scrollToPage(pageIndex);
+            _actions.ScrollToPage(pageIndex);
         }
 
-        await _renderPagesAroundAsync(pageIndex);
-        _saveDocumentState(tab);
+        await _actions.RenderPagesAroundAsync(pageIndex);
+        _actions.SaveDocumentState(tab);
     }
 }

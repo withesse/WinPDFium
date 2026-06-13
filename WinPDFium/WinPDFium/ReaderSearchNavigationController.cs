@@ -3,23 +3,24 @@ using System.Threading.Tasks;
 
 namespace WinPDFium;
 
+internal sealed record ReaderSearchNavigationActions(
+    Action UpdateSearchStatus,
+    Func<int, Task> GoToPageAsync);
+
 internal sealed class ReaderSearchNavigationController
 {
     private readonly SearchUiStateService _searchUiStateService;
     private readonly SearchHighlightOverlayService _searchHighlightOverlayService;
-    private readonly Action _updateSearchStatus;
-    private readonly Func<int, Task> _goToPageAsync;
+    private readonly ReaderSearchNavigationActions _actions;
 
     public ReaderSearchNavigationController(
         SearchUiStateService searchUiStateService,
         SearchHighlightOverlayService searchHighlightOverlayService,
-        Action updateSearchStatus,
-        Func<int, Task> goToPageAsync)
+        ReaderSearchNavigationActions actions)
     {
         _searchUiStateService = searchUiStateService;
         _searchHighlightOverlayService = searchHighlightOverlayService;
-        _updateSearchStatus = updateSearchStatus;
-        _goToPageAsync = goToPageAsync;
+        _actions = actions;
     }
 
     public async Task NavigateRelativeHitAsync(PdfDocumentTabViewModel tab, int delta)
@@ -44,10 +45,10 @@ internal sealed class ReaderSearchNavigationController
         }
 
         tab.ActiveSearchIndex = hitIndex;
-        _updateSearchStatus();
+        _actions.UpdateSearchStatus();
         UpdateHighlights(tab);
 
-        await _goToPageAsync(tab.SearchHits[hitIndex].PageIndex);
+        await _actions.GoToPageAsync(tab.SearchHits[hitIndex].PageIndex);
     }
 
     public void ClearHighlights(PdfDocumentTabViewModel tab)

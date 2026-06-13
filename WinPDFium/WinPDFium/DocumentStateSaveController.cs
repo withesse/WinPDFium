@@ -2,23 +2,29 @@ using System;
 
 namespace WinPDFium;
 
+internal sealed record DocumentStateSaveContext(
+    Func<PdfDocumentTabViewModel, bool> IsActiveTab);
+
+internal sealed record DocumentStateSaveActions(
+    Action<string> SetStatusText);
+
 internal sealed class DocumentStateSaveController
 {
     private readonly IDocumentStateStore _documentStateStore;
     private readonly ReaderStatusTextService _statusTextService;
-    private readonly Func<PdfDocumentTabViewModel, bool> _isActiveTab;
-    private readonly Action<string> _setStatusText;
+    private readonly DocumentStateSaveContext _context;
+    private readonly DocumentStateSaveActions _actions;
 
     public DocumentStateSaveController(
         IDocumentStateStore documentStateStore,
         ReaderStatusTextService statusTextService,
-        Func<PdfDocumentTabViewModel, bool> isActiveTab,
-        Action<string> setStatusText)
+        DocumentStateSaveContext context,
+        DocumentStateSaveActions actions)
     {
         _documentStateStore = documentStateStore;
         _statusTextService = statusTextService;
-        _isActiveTab = isActiveTab;
-        _setStatusText = setStatusText;
+        _context = context;
+        _actions = actions;
     }
 
     public bool Save(
@@ -37,18 +43,18 @@ internal sealed class DocumentStateSaveController
         {
             PersistedDocumentState state = DocumentStateMapper.CreatePersistedDocumentState(tab, includeAnnotations);
             _documentStateStore.Save(filePath, state);
-            if (showStatus && _isActiveTab(tab))
+            if (showStatus && _context.IsActiveTab(tab))
             {
-                _setStatusText(_statusTextService.DocumentStateSaved());
+                _actions.SetStatusText(_statusTextService.DocumentStateSaved());
             }
 
             return true;
         }
         catch
         {
-            if (showStatus && _isActiveTab(tab))
+            if (showStatus && _context.IsActiveTab(tab))
             {
-                _setStatusText(_statusTextService.DocumentStateSaveFailed());
+                _actions.SetStatusText(_statusTextService.DocumentStateSaveFailed());
             }
 
             return false;

@@ -9,14 +9,20 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record ThumbnailRenderContext(
+    Func<PdfDocumentTabViewModel, PdfiumEngine, bool> IsDocumentSessionAlive);
+
+internal sealed record ThumbnailRenderActions(
+    Func<PdfDocumentTabViewModel, PdfOpenPerformanceMonitor?, PdfMemoryPressureSnapshot> ApplyMemoryPressurePolicy);
+
 internal sealed class ThumbnailRenderController
 {
     private readonly PdfPageWorkPlanner _pageWorkPlanner;
     private readonly ThumbnailService _thumbnailService;
     private readonly ThumbnailRenderDelayPolicy _thumbnailRenderDelayPolicy;
     private readonly PdfMemoryPressurePolicy _memoryPressurePolicy;
-    private readonly Func<PdfDocumentTabViewModel, PdfOpenPerformanceMonitor?, PdfMemoryPressureSnapshot> _applyMemoryPressurePolicy;
-    private readonly Func<PdfDocumentTabViewModel, PdfiumEngine, bool> _isDocumentSessionAlive;
+    private readonly ThumbnailRenderContext _context;
+    private readonly ThumbnailRenderActions _actions;
     private CancellationTokenSource? _thumbnailCancellation;
 
     public ThumbnailRenderController(
@@ -24,15 +30,15 @@ internal sealed class ThumbnailRenderController
         ThumbnailService thumbnailService,
         ThumbnailRenderDelayPolicy thumbnailRenderDelayPolicy,
         PdfMemoryPressurePolicy memoryPressurePolicy,
-        Func<PdfDocumentTabViewModel, PdfOpenPerformanceMonitor?, PdfMemoryPressureSnapshot> applyMemoryPressurePolicy,
-        Func<PdfDocumentTabViewModel, PdfiumEngine, bool> isDocumentSessionAlive)
+        ThumbnailRenderContext context,
+        ThumbnailRenderActions actions)
     {
         _pageWorkPlanner = pageWorkPlanner;
         _thumbnailService = thumbnailService;
         _thumbnailRenderDelayPolicy = thumbnailRenderDelayPolicy;
         _memoryPressurePolicy = memoryPressurePolicy;
-        _applyMemoryPressurePolicy = applyMemoryPressurePolicy;
-        _isDocumentSessionAlive = isDocumentSessionAlive;
+        _context = context;
+        _actions = actions;
     }
 
     public void Start(
@@ -66,7 +72,7 @@ internal sealed class ThumbnailRenderController
         PdfOpenPerformanceMonitor? performanceMonitor = null)
     {
         ObservableCollection<PdfPageViewModel> pages = tab.Pages;
-        if (!_isDocumentSessionAlive(tab, engine))
+        if (!_context.IsDocumentSessionAlive(tab, engine))
         {
             return;
         }
@@ -79,7 +85,7 @@ internal sealed class ThumbnailRenderController
             foreach (int pageIndex in plan.PageIndexes)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                PdfMemoryPressureSnapshot pressure = _applyMemoryPressurePolicy(tab, performanceMonitor);
+                PdfMemoryPressureSnapshot pressure = _actions.ApplyMemoryPressurePolicy(tab, performanceMonitor);
                 if (_memoryPressurePolicy.ShouldPauseLowPriorityWork(pressure.Level, progressTracker.FirstBatchMarked))
                 {
                     performanceMonitor?.Increment("thumbnail_paused_for_memory_pressure");
@@ -119,7 +125,7 @@ internal sealed class ThumbnailRenderController
                     rotationDegrees: 0,
                     cancellationToken: cancellationToken);
                 var bitmap = await PdfBitmapFactory.CreateAsync(result.Pixels, cancellationToken);
-                if (_isDocumentSessionAlive(tab, engine))
+                if (_context.IsDocumentSessionAlive(tab, engine))
                 {
                     page.Thumbnail = bitmap;
                     progressTracker.MarkProcessed();
@@ -136,7 +142,7 @@ internal sealed class ThumbnailRenderController
                 }
 
                 renderedCount++;
-                PdfMemoryPressureSnapshot postRenderPressure = _applyMemoryPressurePolicy(tab, performanceMonitor);
+                PdfMemoryPressureSnapshot postRenderPressure = _actions.ApplyMemoryPressurePolicy(tab, performanceMonitor);
                 int delayMs = _thumbnailRenderDelayPolicy.GetPostRenderDelayMilliseconds(
                     renderedCount,
                     _pageWorkPlanner.ThumbnailFirstBatchLimit,

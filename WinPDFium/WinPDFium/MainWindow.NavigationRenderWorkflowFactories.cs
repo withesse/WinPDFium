@@ -153,22 +153,27 @@ namespace WinPDFium
                 _renderOptions,
                 _pageWorkPlanner,
                 _pageLayoutOptions,
-                _sessionStateController.IsDocumentSessionAlive,
-                (tab, performanceMonitor) => _memoryPressureController.Apply(tab, performanceMonitor),
-                () => _scrollSurfaceController?.VerticalOffset ?? 0,
-                () => _scrollSurfaceController?.GetViewportHeight() ?? 0,
-                _visiblePageWindowController.GetPageDisplayHeights);
+                new PageRenderSessionContext(
+                    IsDocumentSessionAlive: _sessionStateController.IsDocumentSessionAlive),
+                new PageRenderViewportContext(
+                    GetViewportTop: () => _scrollSurfaceController?.VerticalOffset ?? 0,
+                    GetViewportHeight: () => _scrollSurfaceController?.GetViewportHeight() ?? 0,
+                    GetPageDisplayHeights: _visiblePageWindowController.GetPageDisplayHeights),
+                new PageRenderActions(
+                    ApplyMemoryPressurePolicy: (tab, performanceMonitor) => _memoryPressureController.Apply(tab, performanceMonitor)));
         }
 
         private ReaderPageRenderWorkflowController CreatePageRenderWorkflowController()
         {
             return new ReaderPageRenderWorkflowController(
                 _pageRenderController,
-                () => _activeTab,
-                () => _windowFrameSurfaceController?.GetRenderDpi() ?? 96.0,
-                isRendering => _chromeWorkflowController!.SetRenderingState(isRendering),
-                () => _chromeWorkflowController!.UpdateCommandState(),
-                (title, message) => _readerDialogController!.ShowErrorAsync(title, message));
+                new ReaderPageRenderWorkflowContext(
+                    GetActiveTab: () => _activeTab,
+                    GetRenderDpi: () => _windowFrameSurfaceController?.GetRenderDpi() ?? 96.0),
+                new ReaderPageRenderWorkflowActions(
+                    SetRenderingState: isRendering => _chromeWorkflowController!.SetRenderingState(isRendering),
+                    UpdateCommandState: () => _chromeWorkflowController!.UpdateCommandState(),
+                    ShowErrorAsync: (title, message) => _readerDialogController!.ShowErrorAsync(title, message)));
         }
 
         private ReaderWorkCancellationController CreateWorkCancellationController()
@@ -177,19 +182,22 @@ namespace WinPDFium
                 _pageRenderController,
                 _thumbnailRenderController,
                 _searchSessionController,
-                () => _documentBackgroundCancellation,
-                value => _documentBackgroundCancellation = value);
+                new ReaderWorkCancellationContext(
+                    GetDocumentBackgroundCancellation: () => _documentBackgroundCancellation),
+                new ReaderWorkCancellationActions(
+                    SetDocumentBackgroundCancellation: value => _documentBackgroundCancellation = value));
         }
 
         private ReaderPageNavigationController CreatePageNavigationController()
         {
             return new ReaderPageNavigationController(
                 _pageNavigationService,
-                pageIndex => _pageIndex = pageIndex,
-                () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
-                pageIndex => _pageScrollController!.ScrollToPage(pageIndex),
-                pageIndex => _pageRenderWorkflowController!.RenderPagesAroundAsync(pageIndex),
-                tab => _documentStateWorkflowController!.Save(tab));
+                new ReaderPageNavigationActions(
+                    SetPageIndex: pageIndex => _pageIndex = pageIndex,
+                    UpdateDocumentUi: () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
+                    ScrollToPage: pageIndex => _pageScrollController!.ScrollToPage(pageIndex),
+                    RenderPagesAroundAsync: pageIndex => _pageRenderWorkflowController!.RenderPagesAroundAsync(pageIndex),
+                    SaveDocumentState: tab => _documentStateWorkflowController!.Save(tab)));
         }
 
         private ReaderMemoryPressureController CreateMemoryPressureController()

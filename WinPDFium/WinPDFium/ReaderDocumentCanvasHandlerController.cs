@@ -6,29 +6,31 @@ using WinPDFium.Controls;
 
 namespace WinPDFium;
 
+internal sealed record ReaderDocumentCanvasHandlerContext(
+    Func<PdfDocumentTabViewModel> GetActiveTab,
+    Func<int> GetPageIndex,
+    Func<bool> IsUpdatingFromScroll);
+
+internal sealed record ReaderDocumentCanvasHandlerActions(
+    Action<OverlayScrollbarRefreshPlan> ApplyOverlayScrollbarRefreshPlan);
+
 internal sealed class ReaderDocumentCanvasHandlerController
 {
     private readonly ReaderDocumentCanvasView _documentCanvas;
     private readonly DocumentScrollEventController _documentScrollEventController;
-    private readonly Func<PdfDocumentTabViewModel> _getActiveTab;
-    private readonly Func<int> _getPageIndex;
-    private readonly Func<bool> _isUpdatingFromScroll;
-    private readonly Action<OverlayScrollbarRefreshPlan> _applyOverlayScrollbarRefreshPlan;
+    private readonly ReaderDocumentCanvasHandlerContext _context;
+    private readonly ReaderDocumentCanvasHandlerActions _actions;
 
     public ReaderDocumentCanvasHandlerController(
         ReaderDocumentCanvasView documentCanvas,
         DocumentScrollEventController documentScrollEventController,
-        Func<PdfDocumentTabViewModel> getActiveTab,
-        Func<int> getPageIndex,
-        Func<bool> isUpdatingFromScroll,
-        Action<OverlayScrollbarRefreshPlan> applyOverlayScrollbarRefreshPlan)
+        ReaderDocumentCanvasHandlerContext context,
+        ReaderDocumentCanvasHandlerActions actions)
     {
         _documentCanvas = documentCanvas;
         _documentScrollEventController = documentScrollEventController;
-        _getActiveTab = getActiveTab;
-        _getPageIndex = getPageIndex;
-        _isUpdatingFromScroll = isUpdatingFromScroll;
-        _applyOverlayScrollbarRefreshPlan = applyOverlayScrollbarRefreshPlan;
+        _context = context;
+        _actions = actions;
     }
 
     public void Register()
@@ -41,15 +43,15 @@ internal sealed class ReaderDocumentCanvasHandlerController
     private async void HandleDocumentScrollViewerViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
         await _documentScrollEventController.HandleViewChangedAsync(
-            _getActiveTab(),
-            _getPageIndex(),
-            _isUpdatingFromScroll(),
+            _context.GetActiveTab(),
+            _context.GetPageIndex(),
+            _context.IsUpdatingFromScroll(),
             e.IsIntermediate);
     }
 
     private void HandleSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        _applyOverlayScrollbarRefreshPlan(
+        _actions.ApplyOverlayScrollbarRefreshPlan(
             OverlayScrollbarPlanner.CreateRefreshPlan(OverlayScrollbarRefreshTrigger.SizeChanged));
     }
 }

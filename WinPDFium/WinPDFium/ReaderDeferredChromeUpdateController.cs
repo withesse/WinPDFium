@@ -3,34 +3,33 @@ using Microsoft.UI.Dispatching;
 
 namespace WinPDFium;
 
+internal sealed record ReaderDeferredChromeUpdateActions(
+    Action UpdateOverlayScrollbar,
+    Action HookActiveSidebarScrollViewer,
+    Action UpdateSidebarOverlayScrollbar);
+
 internal sealed class ReaderDeferredChromeUpdateController
 {
     private readonly DispatcherQueue _dispatcherQueue;
-    private readonly Action _updateOverlayScrollbar;
-    private readonly Action _hookActiveSidebarScrollViewer;
-    private readonly Action _updateSidebarOverlayScrollbar;
+    private readonly ReaderDeferredChromeUpdateActions _actions;
 
     public ReaderDeferredChromeUpdateController(
         DispatcherQueue dispatcherQueue,
-        Action updateOverlayScrollbar,
-        Action hookActiveSidebarScrollViewer,
-        Action updateSidebarOverlayScrollbar)
+        ReaderDeferredChromeUpdateActions actions)
     {
         _dispatcherQueue = dispatcherQueue;
-        _updateOverlayScrollbar = updateOverlayScrollbar;
-        _hookActiveSidebarScrollViewer = hookActiveSidebarScrollViewer;
-        _updateSidebarOverlayScrollbar = updateSidebarOverlayScrollbar;
+        _actions = actions;
     }
 
     public void QueueDeferredChromeUpdate()
     {
         _dispatcherQueue.TryEnqueue(() =>
         {
-            _updateOverlayScrollbar();
-            _hookActiveSidebarScrollViewer();
-            _updateSidebarOverlayScrollbar();
-            _dispatcherQueue.TryEnqueue(() => _updateOverlayScrollbar());
-            _dispatcherQueue.TryEnqueue(() => _updateSidebarOverlayScrollbar());
+            _actions.UpdateOverlayScrollbar();
+            _actions.HookActiveSidebarScrollViewer();
+            _actions.UpdateSidebarOverlayScrollbar();
+            _dispatcherQueue.TryEnqueue(() => _actions.UpdateOverlayScrollbar());
+            _dispatcherQueue.TryEnqueue(() => _actions.UpdateSidebarOverlayScrollbar());
         });
     }
 }

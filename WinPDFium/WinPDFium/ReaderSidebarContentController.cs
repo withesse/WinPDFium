@@ -7,53 +7,41 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record ReaderSidebarContentContext(
+    Func<PdfDocumentTabViewModel> GetActiveTab,
+    Func<PdfDocumentTabViewModel, bool> IsActiveTab,
+    Func<PdfDocumentTabViewModel, PdfiumEngine, bool> IsDocumentSessionAlive,
+    Func<bool> IsDarkTheme);
+
+internal sealed record ReaderSidebarContentActions(
+    Action<string> SetSidebarTab,
+    Action<string> SetStatusToolText,
+    Action ClearBookmarkSelection,
+    Action<int> SelectBookmarkIndex,
+    Action UpdateSidebarChrome,
+    Action UpdateCommandState,
+    Action<PdfDocumentTabViewModel> SaveDocumentState);
+
 internal sealed class ReaderSidebarContentController
 {
     private readonly BookmarkService _bookmarkService;
     private readonly OutlineService _outlineService;
     private readonly ReaderStatusTextService _readerStatusTextService;
-    private readonly Func<PdfDocumentTabViewModel> _getActiveTab;
-    private readonly Func<PdfDocumentTabViewModel, bool> _isActiveTab;
-    private readonly Func<PdfDocumentTabViewModel, PdfiumEngine, bool> _isDocumentSessionAlive;
-    private readonly Func<bool> _isDarkTheme;
-    private readonly Action<string> _setSidebarTab;
-    private readonly Action<string> _setStatusToolText;
-    private readonly Action _clearBookmarkSelection;
-    private readonly Action<int> _selectBookmarkIndex;
-    private readonly Action _updateSidebarChrome;
-    private readonly Action _updateCommandState;
-    private readonly Action<PdfDocumentTabViewModel> _saveDocumentState;
+    private readonly ReaderSidebarContentContext _context;
+    private readonly ReaderSidebarContentActions _actions;
 
     public ReaderSidebarContentController(
         BookmarkService bookmarkService,
         OutlineService outlineService,
         ReaderStatusTextService readerStatusTextService,
-        Func<PdfDocumentTabViewModel> getActiveTab,
-        Func<PdfDocumentTabViewModel, bool> isActiveTab,
-        Func<PdfDocumentTabViewModel, PdfiumEngine, bool> isDocumentSessionAlive,
-        Func<bool> isDarkTheme,
-        Action<string> setSidebarTab,
-        Action<string> setStatusToolText,
-        Action clearBookmarkSelection,
-        Action<int> selectBookmarkIndex,
-        Action updateSidebarChrome,
-        Action updateCommandState,
-        Action<PdfDocumentTabViewModel> saveDocumentState)
+        ReaderSidebarContentContext context,
+        ReaderSidebarContentActions actions)
     {
         _bookmarkService = bookmarkService;
         _outlineService = outlineService;
         _readerStatusTextService = readerStatusTextService;
-        _getActiveTab = getActiveTab;
-        _isActiveTab = isActiveTab;
-        _isDocumentSessionAlive = isDocumentSessionAlive;
-        _isDarkTheme = isDarkTheme;
-        _setSidebarTab = setSidebarTab;
-        _setStatusToolText = setStatusToolText;
-        _clearBookmarkSelection = clearBookmarkSelection;
-        _selectBookmarkIndex = selectBookmarkIndex;
-        _updateSidebarChrome = updateSidebarChrome;
-        _updateCommandState = updateCommandState;
-        _saveDocumentState = saveDocumentState;
+        _context = context;
+        _actions = actions;
     }
 
     public async Task BuildOutlineItemsAsync(
@@ -63,7 +51,7 @@ internal sealed class ReaderSidebarContentController
     {
         tab.OutlineItems.Clear();
 
-        if (!_isDocumentSessionAlive(tab, engine))
+        if (!_context.IsDocumentSessionAlive(tab, engine))
         {
             return;
         }
@@ -71,7 +59,7 @@ internal sealed class ReaderSidebarContentController
         IReadOnlyList<PdfOutlineItem> outline = await engine.GetOutlineAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!_isDocumentSessionAlive(tab, engine))
+        if (!_context.IsDocumentSessionAlive(tab, engine))
         {
             return;
         }
@@ -81,19 +69,19 @@ internal sealed class ReaderSidebarContentController
         {
             cancellationToken.ThrowIfCancellationRequested();
             var sidebarItem = new ReaderSidebarItem(entry.Title, entry.PageIndex, entry.Level, entry.Summary);
-            sidebarItem.SetTheme(_isDarkTheme());
+            sidebarItem.SetTheme(_context.IsDarkTheme());
             tab.OutlineItems.Add(sidebarItem);
         }
 
-        if (_isActiveTab(tab))
+        if (_context.IsActiveTab(tab))
         {
-            _updateSidebarChrome();
+            _actions.UpdateSidebarChrome();
         }
     }
 
     public void PrepareBookmarkItem(ReaderSidebarItem item)
     {
-        item.SetTheme(_isDarkTheme());
+        item.SetTheme(_context.IsDarkTheme());
         item.DeleteCommand ??= new RelayCommand(() => DeleteBookmark(item));
     }
 
@@ -111,8 +99,8 @@ internal sealed class ReaderSidebarContentController
             tab.SelectedText,
             tab.SelectedTextPageIndex,
             (title, pageIndex) => new ReaderSidebarItem(title, pageIndex));
-        _setSidebarTab(SidebarTabKeys.Bookmarks);
-        _setStatusToolText(result.StatusText);
+        _actions.SetSidebarTab(SidebarTabKeys.Bookmarks);
+        _actions.SetStatusToolText(result.StatusText);
         if (!result.Added)
         {
             return;
@@ -123,33 +111,33 @@ internal sealed class ReaderSidebarContentController
             PrepareBookmarkItem(tab.BookmarkItems[result.SelectedIndex]);
         }
 
-        _selectBookmarkIndex(result.SelectedIndex);
-        _saveDocumentState(tab);
+        _actions.SelectBookmarkIndex(result.SelectedIndex);
+        _actions.SaveDocumentState(tab);
     }
 
     public void DeleteBookmark(ReaderSidebarItem item)
     {
-        PdfDocumentTabViewModel tab = _getActiveTab();
+        PdfDocumentTabViewModel tab = _context.GetActiveTab();
         BookmarkDeleteResult result = _bookmarkService.DeleteBookmark(tab.BookmarkItems, item);
         if (!result.Deleted)
         {
             return;
         }
 
-        _clearBookmarkSelection();
-        _setStatusToolText(result.StatusText);
-        _setSidebarTab(SidebarTabKeys.Bookmarks);
-        _updateCommandState();
-        _saveDocumentState(tab);
+        _actions.ClearBookmarkSelection();
+        _actions.SetStatusToolText(result.StatusText);
+        _actions.SetSidebarTab(SidebarTabKeys.Bookmarks);
+        _actions.UpdateCommandState();
+        _actions.SaveDocumentState(tab);
     }
 
     public void ClearBookmarks(PdfDocumentTabViewModel tab, string sidebarTab)
     {
         _bookmarkService.ClearBookmarks(tab.BookmarkItems);
-        _clearBookmarkSelection();
-        _setSidebarTab(sidebarTab);
-        _setStatusToolText(_readerStatusTextService.BookmarksCleared());
-        _updateCommandState();
-        _saveDocumentState(tab);
+        _actions.ClearBookmarkSelection();
+        _actions.SetSidebarTab(sidebarTab);
+        _actions.SetStatusToolText(_readerStatusTextService.BookmarksCleared());
+        _actions.UpdateCommandState();
+        _actions.SaveDocumentState(tab);
     }
 }

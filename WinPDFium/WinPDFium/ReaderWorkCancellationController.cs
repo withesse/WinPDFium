@@ -3,26 +3,32 @@ using System.Threading;
 
 namespace WinPDFium;
 
+internal sealed record ReaderWorkCancellationContext(
+    Func<CancellationTokenSource?> GetDocumentBackgroundCancellation);
+
+internal sealed record ReaderWorkCancellationActions(
+    Action<CancellationTokenSource?> SetDocumentBackgroundCancellation);
+
 internal sealed class ReaderWorkCancellationController
 {
     private readonly PageRenderController _pageRenderController;
     private readonly ThumbnailRenderController _thumbnailRenderController;
     private readonly SearchSessionController _searchSessionController;
-    private readonly Func<CancellationTokenSource?> _getDocumentBackgroundCancellation;
-    private readonly Action<CancellationTokenSource?> _setDocumentBackgroundCancellation;
+    private readonly ReaderWorkCancellationContext _context;
+    private readonly ReaderWorkCancellationActions _actions;
 
     public ReaderWorkCancellationController(
         PageRenderController pageRenderController,
         ThumbnailRenderController thumbnailRenderController,
         SearchSessionController searchSessionController,
-        Func<CancellationTokenSource?> getDocumentBackgroundCancellation,
-        Action<CancellationTokenSource?> setDocumentBackgroundCancellation)
+        ReaderWorkCancellationContext context,
+        ReaderWorkCancellationActions actions)
     {
         _pageRenderController = pageRenderController;
         _thumbnailRenderController = thumbnailRenderController;
         _searchSessionController = searchSessionController;
-        _getDocumentBackgroundCancellation = getDocumentBackgroundCancellation;
-        _setDocumentBackgroundCancellation = setDocumentBackgroundCancellation;
+        _context = context;
+        _actions = actions;
     }
 
     public void CancelAll()
@@ -40,7 +46,7 @@ internal sealed class ReaderWorkCancellationController
         CancelDocumentBackgroundWork();
 
         var documentBackgroundCancellation = new CancellationTokenSource();
-        _setDocumentBackgroundCancellation(documentBackgroundCancellation);
+        _actions.SetDocumentBackgroundCancellation(documentBackgroundCancellation);
         return documentBackgroundCancellation.Token;
     }
 
@@ -51,9 +57,9 @@ internal sealed class ReaderWorkCancellationController
 
     private void CancelDocumentBackgroundWork()
     {
-        CancellationTokenSource? documentBackgroundCancellation = _getDocumentBackgroundCancellation();
+        CancellationTokenSource? documentBackgroundCancellation = _context.GetDocumentBackgroundCancellation();
         documentBackgroundCancellation?.Cancel();
         documentBackgroundCancellation?.Dispose();
-        _setDocumentBackgroundCancellation(null);
+        _actions.SetDocumentBackgroundCancellation(null);
     }
 }

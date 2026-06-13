@@ -10,22 +10,24 @@ namespace WinPDFium
                 _annotationService,
                 _textSelectionOverlayService,
                 _readerStatusTextService,
-                () => _activeTab,
-                () => _activeTool,
-                text => StatusToolText = text,
-                tab => _documentStateWorkflowController!.Save(tab),
-                (page, point) => _annotationWorkflowController!.AddCommentAnnotationAsync(page, point),
-                (page, startPoint, endPoint) => _textSelectionCompletionController!.CompleteAsync(
-                    _engine,
-                    _activeTab,
-                    page,
-                    startPoint,
-                    endPoint,
-                    _zoom,
-                    _rotationDegrees,
-                    _isDarkTheme),
-                () => _chromeWorkflowController!.UpdateCommandState(),
-                (title, message) => _readerDialogController!.ShowErrorAsync(title, message));
+                new ReaderPageSurfaceFactoryContext(
+                    GetActiveTab: () => _activeTab,
+                    GetActiveTool: () => _activeTool),
+                new ReaderPageSurfaceFactoryActions(
+                    SetStatusToolText: text => StatusToolText = text,
+                    SaveDocumentState: tab => _documentStateWorkflowController!.Save(tab),
+                    AddCommentAnnotationAsync: (page, point) => _annotationWorkflowController!.AddCommentAnnotationAsync(page, point),
+                    CompleteTextSelectionAsync: (page, startPoint, endPoint) => _textSelectionCompletionController!.CompleteAsync(
+                        _engine,
+                        _activeTab,
+                        page,
+                        startPoint,
+                        endPoint,
+                        _zoom,
+                        _rotationDegrees,
+                        _isDarkTheme),
+                    UpdateCommandState: () => _chromeWorkflowController!.UpdateCommandState(),
+                    ShowErrorAsync: (title, message) => _readerDialogController!.ShowErrorAsync(title, message)));
             _pageSurfaceController = surfaces.PageSurface;
             _pageInteractionController = surfaces.PageInteraction;
             _pageSurfaceEventController = surfaces.PageSurfaceEvents;
@@ -42,9 +44,10 @@ namespace WinPDFium
                 _pageCollectionController);
             _deferredChromeUpdateController = new ReaderDeferredChromeUpdateController(
                 DispatcherQueue,
-                () => _overlayScrollbarWorkflowController!.UpdateDocumentScrollbar(),
-                () => _overlayScrollbarWorkflowController!.HookActiveSidebarScrollViewer(),
-                () => _overlayScrollbarWorkflowController!.UpdateSidebarScrollbar());
+                new ReaderDeferredChromeUpdateActions(
+                    UpdateOverlayScrollbar: () => _overlayScrollbarWorkflowController!.UpdateDocumentScrollbar(),
+                    HookActiveSidebarScrollViewer: () => _overlayScrollbarWorkflowController!.HookActiveSidebarScrollViewer(),
+                    UpdateSidebarOverlayScrollbar: () => _overlayScrollbarWorkflowController!.UpdateSidebarScrollbar()));
             _tabCollectionBindingController = new ReaderTabCollectionBindingController(
                 () => _activeTab,
                 _visiblePageWindowController,
@@ -53,10 +56,12 @@ namespace WinPDFium
             _documentCanvasHandlerController = new ReaderDocumentCanvasHandlerController(
                 DocumentCanvas,
                 _documentScrollEventController,
-                () => _activeTab,
-                () => _pageIndex,
-                () => _isUpdatingFromScroll,
-                plan => _overlayScrollbarWorkflowController!.ApplyOverlayScrollbarRefreshPlan(plan));
+                new ReaderDocumentCanvasHandlerContext(
+                    GetActiveTab: () => _activeTab,
+                    GetPageIndex: () => _pageIndex,
+                    IsUpdatingFromScroll: () => _isUpdatingFromScroll),
+                new ReaderDocumentCanvasHandlerActions(
+                    ApplyOverlayScrollbarRefreshPlan: plan => _overlayScrollbarWorkflowController!.ApplyOverlayScrollbarRefreshPlan(plan)));
             _documentCanvasHandlerController.Register();
         }
     }

@@ -6,44 +6,57 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record OpenDocumentPagePreparationRequest(
+    PdfDocumentTabViewModel TargetTab,
+    PdfiumEngine Engine,
+    string FilePath,
+    PdfOpenPerformanceMonitor OpenMonitor,
+    CancellationToken BackgroundToken);
+
+internal sealed record OpenDocumentPagePreparationActions(
+    Action<int, PdfPageSize> CreatePagePlaceholders,
+    Func<PdfDocumentTabViewModel, string, CancellationToken, Task> LoadDocumentStateMetadataAsync,
+    Func<PdfDocumentTabViewModel, PdfiumEngine, int, CancellationToken, Task> EnsurePageSizeAsync);
+
 internal sealed class OpenDocumentPagePreparationController
 {
     public async Task PrepareAsync(
-        PdfDocumentTabViewModel targetTab,
-        PdfiumEngine engine,
-        string filePath,
-        PdfOpenPerformanceMonitor openMonitor,
-        CancellationToken backgroundToken,
-        Action<int, PdfPageSize> createPagePlaceholders,
-        Func<PdfDocumentTabViewModel, string, CancellationToken, Task> loadDocumentStateMetadataAsync,
-        Func<PdfDocumentTabViewModel, PdfiumEngine, int, CancellationToken, Task> ensurePageSizeAsync)
+        OpenDocumentPagePreparationRequest request,
+        OpenDocumentPagePreparationActions actions)
     {
-        if (engine.PageCount <= 0)
+        if (request.Engine.PageCount <= 0)
         {
             return;
         }
 
         PdfPageSize firstPageSize;
-        using (openMonitor.Measure("first_page_size"))
+        using (request.OpenMonitor.Measure("first_page_size"))
         {
-            firstPageSize = await engine.GetPageSizeAsync(0, backgroundToken);
+            firstPageSize = await request.Engine.GetPageSizeAsync(0, request.BackgroundToken);
         }
 
-        using (openMonitor.Measure("create_page_placeholders"))
+        using (request.OpenMonitor.Measure("create_page_placeholders"))
         {
-            createPagePlaceholders(engine.PageCount, firstPageSize);
+            actions.CreatePagePlaceholders(request.Engine.PageCount, firstPageSize);
         }
 
-        using (openMonitor.Measure("restore_state_metadata"))
+        using (request.OpenMonitor.Measure("restore_state_metadata"))
         {
-            await loadDocumentStateMetadataAsync(targetTab, filePath, backgroundToken);
+            await actions.LoadDocumentStateMetadataAsync(
+                request.TargetTab,
+                request.FilePath,
+                request.BackgroundToken);
         }
 
-        if (targetTab.PageIndex != 0)
+        if (request.TargetTab.PageIndex != 0)
         {
-            using (openMonitor.Measure("current_page_size"))
+            using (request.OpenMonitor.Measure("current_page_size"))
             {
-                await ensurePageSizeAsync(targetTab, engine, targetTab.PageIndex, backgroundToken);
+                await actions.EnsurePageSizeAsync(
+                    request.TargetTab,
+                    request.Engine,
+                    request.TargetTab.PageIndex,
+                    request.BackgroundToken);
             }
         }
     }

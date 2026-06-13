@@ -3,38 +3,47 @@ using System.Threading.Tasks;
 
 namespace WinPDFium;
 
+internal sealed record ReaderSearchCommandContext(
+    Func<PdfDocumentTabViewModel> GetActiveTab);
+
+internal sealed record ReaderSearchCommandSurfaces(
+    Func<ReaderSearchSurfaceController?> GetSearchSurfaceController);
+
+internal sealed record ReaderSearchCommandActions(
+    Action<bool> SetIsUpdatingUi);
+
 internal sealed class ReaderSearchCommandController
 {
     private readonly SearchSessionController _searchSessionController;
     private readonly ReaderSearchNavigationController _searchNavigationController;
-    private readonly Func<PdfDocumentTabViewModel> _getActiveTab;
-    private readonly Func<ReaderSearchSurfaceController?> _getSearchSurfaceController;
-    private readonly Action<bool> _setIsUpdatingUi;
+    private readonly ReaderSearchCommandContext _context;
+    private readonly ReaderSearchCommandSurfaces _surfaces;
+    private readonly ReaderSearchCommandActions _actions;
 
     public ReaderSearchCommandController(
         SearchSessionController searchSessionController,
         ReaderSearchNavigationController searchNavigationController,
-        Func<PdfDocumentTabViewModel> getActiveTab,
-        Func<ReaderSearchSurfaceController?> getSearchSurfaceController,
-        Action<bool> setIsUpdatingUi)
+        ReaderSearchCommandContext context,
+        ReaderSearchCommandSurfaces surfaces,
+        ReaderSearchCommandActions actions)
     {
         _searchSessionController = searchSessionController;
         _searchNavigationController = searchNavigationController;
-        _getActiveTab = getActiveTab;
-        _getSearchSurfaceController = getSearchSurfaceController;
-        _setIsUpdatingUi = setIsUpdatingUi;
+        _context = context;
+        _surfaces = surfaces;
+        _actions = actions;
     }
 
     public async Task ClearSearchAsync()
     {
-        _setIsUpdatingUi(true);
+        _actions.SetIsUpdatingUi(true);
         try
         {
-            _getSearchSurfaceController()?.ApplySearchQuery(string.Empty);
+            _surfaces.GetSearchSurfaceController()?.ApplySearchQuery(string.Empty);
         }
         finally
         {
-            _setIsUpdatingUi(false);
+            _actions.SetIsUpdatingUi(false);
         }
 
         await RunSearchAsync(string.Empty);
@@ -42,26 +51,26 @@ internal sealed class ReaderSearchCommandController
 
     public async Task RunSearchAsync(string query)
     {
-        await _searchSessionController.RunAsync(query, _getActiveTab());
+        await _searchSessionController.RunAsync(query, _context.GetActiveTab());
     }
 
     public async Task NavigateRelativeHitAsync(int delta)
     {
-        await _searchNavigationController.NavigateRelativeHitAsync(_getActiveTab(), delta);
+        await _searchNavigationController.NavigateRelativeHitAsync(_context.GetActiveTab(), delta);
     }
 
     public async Task NavigateToHitAsync(int hitIndex)
     {
-        await _searchNavigationController.NavigateToHitAsync(_getActiveTab(), hitIndex);
+        await _searchNavigationController.NavigateToHitAsync(_context.GetActiveTab(), hitIndex);
     }
 
     public void ClearHighlights()
     {
-        _searchNavigationController.ClearHighlights(_getActiveTab());
+        _searchNavigationController.ClearHighlights(_context.GetActiveTab());
     }
 
     public void UpdateHighlights()
     {
-        _searchNavigationController.UpdateHighlights(_getActiveTab());
+        _searchNavigationController.UpdateHighlights(_context.GetActiveTab());
     }
 }

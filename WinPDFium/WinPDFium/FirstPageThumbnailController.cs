@@ -6,17 +6,20 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record FirstPageThumbnailContext(
+    Func<PdfDocumentTabViewModel, bool> IsActiveTabAlive);
+
 internal sealed class FirstPageThumbnailController
 {
     private readonly ThumbnailService _thumbnailService;
-    private readonly Func<PdfDocumentTabViewModel, bool> _isActiveTabAlive;
+    private readonly FirstPageThumbnailContext _context;
 
     public FirstPageThumbnailController(
         ThumbnailService thumbnailService,
-        Func<PdfDocumentTabViewModel, bool> isActiveTabAlive)
+        FirstPageThumbnailContext context)
     {
         _thumbnailService = thumbnailService;
-        _isActiveTabAlive = isActiveTabAlive;
+        _context = context;
     }
 
     public async Task<bool> TryShowCachedCurrentPageAsync(
@@ -54,7 +57,7 @@ internal sealed class FirstPageThumbnailController
         cancellationToken.ThrowIfCancellationRequested();
 
         if (cachedThumbnail is null ||
-            !_isActiveTabAlive(tab) ||
+            !_context.IsActiveTabAlive(tab) ||
             tab.PageIndex >= tab.Pages.Count)
         {
             openMonitor.Increment("first_page_thumbnail_cache_miss");

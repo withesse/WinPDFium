@@ -39,12 +39,14 @@ namespace WinPDFium
                 _memoryPressurePolicy,
                 _documentStateStore,
                 _readerStatusTextService,
-                item => _sidebarContentController!.PrepareBookmarkItem(item),
-                tab => _pageLayoutWorkflowController!.UpdatePageDisplaySizes(tab),
-                _sessionStateController.IsActiveTab,
-                _sessionStateController.IsTabAlive,
-                tab => _memoryPressureController.Apply(tab),
-                () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false));
+                new DocumentStateRestoreContext(
+                    IsActiveTab: _sessionStateController.IsActiveTab,
+                    IsTabAlive: _sessionStateController.IsTabAlive),
+                new DocumentStateRestoreActions(
+                    PrepareBookmarkItem: item => _sidebarContentController!.PrepareBookmarkItem(item),
+                    UpdatePageDisplaySizes: tab => _pageLayoutWorkflowController!.UpdatePageDisplaySizes(tab),
+                    ApplyMemoryPressurePolicy: tab => _memoryPressureController.Apply(tab),
+                    UpdateDocumentUi: () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false)));
         }
 
         private DocumentStateSaveController CreateDocumentStateSaveController()
@@ -52,8 +54,10 @@ namespace WinPDFium
             return new DocumentStateSaveController(
                 _documentStateStore,
                 _readerStatusTextService,
-                _sessionStateController.IsActiveTab,
-                text => StatusToolText = text);
+                new DocumentStateSaveContext(
+                    IsActiveTab: _sessionStateController.IsActiveTab),
+                new DocumentStateSaveActions(
+                    SetStatusText: text => StatusToolText = text));
         }
 
         private ReaderDocumentStateWorkflowController CreateDocumentStateWorkflowController()
@@ -61,8 +65,10 @@ namespace WinPDFium
             return new ReaderDocumentStateWorkflowController(
                 _documentStateRestoreController,
                 _documentStateSaveController,
-                () => _activeTab,
-                text => StatusToolText = text);
+                new ReaderDocumentStateWorkflowContext(
+                    GetActiveTab: () => _activeTab),
+                new ReaderDocumentStateWorkflowActions(
+                    SetStatusToolText: text => StatusToolText = text));
         }
 
         private ReaderSidebarContentController CreateSidebarContentController()
@@ -71,17 +77,19 @@ namespace WinPDFium
                 _bookmarkService,
                 _outlineService,
                 _readerStatusTextService,
-                () => _activeTab,
-                _sessionStateController.IsActiveTab,
-                _sessionStateController.IsDocumentSessionAlive,
-                () => _isDarkTheme,
-                tab => _sidebarChromeController!.SetTab(tab, _isDarkTheme),
-                text => StatusToolText = text,
-                () => _sidebarSurfaceController?.ClearBookmarkSelection(),
-                index => _sidebarSurfaceController?.SelectBookmarkIndex(index),
-                () => _sidebarChromeController.UpdateChrome(),
-                () => _chromeWorkflowController!.UpdateCommandState(),
-                tab => _documentStateWorkflowController!.Save(tab));
+                new ReaderSidebarContentContext(
+                    GetActiveTab: () => _activeTab,
+                    IsActiveTab: _sessionStateController.IsActiveTab,
+                    IsDocumentSessionAlive: _sessionStateController.IsDocumentSessionAlive,
+                    IsDarkTheme: () => _isDarkTheme),
+                new ReaderSidebarContentActions(
+                    SetSidebarTab: tab => _sidebarChromeController!.SetTab(tab, _isDarkTheme),
+                    SetStatusToolText: text => StatusToolText = text,
+                    ClearBookmarkSelection: () => _sidebarSurfaceController?.ClearBookmarkSelection(),
+                    SelectBookmarkIndex: index => _sidebarSurfaceController?.SelectBookmarkIndex(index),
+                    UpdateSidebarChrome: () => _sidebarChromeController.UpdateChrome(),
+                    UpdateCommandState: () => _chromeWorkflowController!.UpdateCommandState(),
+                    SaveDocumentState: tab => _documentStateWorkflowController!.Save(tab)));
         }
 
         private ReaderOpenFailureController CreateOpenFailureController()

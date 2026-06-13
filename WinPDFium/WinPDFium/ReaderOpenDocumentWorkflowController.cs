@@ -145,14 +145,16 @@ internal sealed class ReaderOpenDocumentWorkflowController
         CancellationToken backgroundToken)
     {
         await _pagePreparationController.PrepareAsync(
-            targetTab,
-            engine,
-            filePath,
-            openMonitor,
-            backgroundToken,
-            CreatePagePlaceholders,
-            _actions.LoadDocumentStateMetadataAsync,
-            _pageSizeController.EnsurePageSizeAsync);
+            new OpenDocumentPagePreparationRequest(
+                TargetTab: targetTab,
+                Engine: engine,
+                FilePath: filePath,
+                OpenMonitor: openMonitor,
+                BackgroundToken: backgroundToken),
+            new OpenDocumentPagePreparationActions(
+                CreatePagePlaceholders: CreatePagePlaceholders,
+                LoadDocumentStateMetadataAsync: _actions.LoadDocumentStateMetadataAsync,
+                EnsurePageSizeAsync: _pageSizeController.EnsurePageSizeAsync));
     }
 
     private void CreatePagePlaceholders(int pageCount, PdfPageSize initialSize)
@@ -174,16 +176,18 @@ internal sealed class ReaderOpenDocumentWorkflowController
         CancellationToken backgroundToken)
     {
         await _firstPageController.ShowAsync(
-            targetTab,
-            filePath,
-            openMonitor,
-            backgroundToken,
-            async () => await _actions.RenderPagesAroundAsync(
-                _context.GetPageIndex(),
-                true,
-                true,
-                openMonitor),
-            CompleteFirstPageUiActivation);
+            new OpenDocumentFirstPageRequest(
+                TargetTab: targetTab,
+                FilePath: filePath,
+                OpenMonitor: openMonitor,
+                BackgroundToken: backgroundToken),
+            new OpenDocumentFirstPageActions(
+                RenderFirstPagePreviewAsync: async () => await _actions.RenderPagesAroundAsync(
+                    _context.GetPageIndex(),
+                    true,
+                    true,
+                    openMonitor),
+                CompleteFirstPageUiActivation: CompleteFirstPageUiActivation));
     }
 
     private void CompleteFirstPageUiActivation()
@@ -202,20 +206,22 @@ internal sealed class ReaderOpenDocumentWorkflowController
         CancellationToken cancellationToken)
     {
         _backgroundWorkController.Start(
-            tab,
-            engine,
-            filePath,
-            openMonitor,
-            isLinearized,
-            cancellationToken,
-            async (pageIndex, performanceMonitor) => await _actions.RenderPagesAroundAsync(
-                pageIndex,
-                false,
-                false,
-                performanceMonitor),
-            _pageSizeController.LoadPageSizesInBackgroundAsync,
-            _actions.BuildOutlineItemsAsync,
-            _actions.LoadDocumentAnnotationsAsync,
-            _actions.StartThumbnailRendering);
+            new DocumentBackgroundWorkRequest(
+                Tab: tab,
+                Engine: engine,
+                FilePath: filePath,
+                OpenMonitor: openMonitor,
+                IsLinearized: isLinearized,
+                CancellationToken: cancellationToken),
+            new DocumentBackgroundWorkActions(
+                RenderPagesAroundAsync: async (pageIndex, performanceMonitor) => await _actions.RenderPagesAroundAsync(
+                    pageIndex,
+                    false,
+                    false,
+                    performanceMonitor),
+                LoadPageSizesInBackgroundAsync: _pageSizeController.LoadPageSizesInBackgroundAsync,
+                BuildOutlineItemsAsync: _actions.BuildOutlineItemsAsync,
+                LoadDocumentAnnotationsAsync: _actions.LoadDocumentAnnotationsAsync,
+                StartThumbnailRendering: performanceMonitor => _actions.StartThumbnailRendering(performanceMonitor)));
     }
 }

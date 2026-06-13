@@ -4,31 +4,37 @@ using System.Threading.Tasks;
 
 namespace WinPDFium;
 
+internal sealed record ReaderDocumentStateWorkflowContext(
+    Func<PdfDocumentTabViewModel> GetActiveTab);
+
+internal sealed record ReaderDocumentStateWorkflowActions(
+    Action<string> SetStatusToolText);
+
 internal sealed class ReaderDocumentStateWorkflowController
 {
     private readonly DocumentStateRestoreController _restoreController;
     private readonly DocumentStateSaveController _saveController;
-    private readonly Func<PdfDocumentTabViewModel> _getActiveTab;
-    private readonly Action<string> _setStatusToolText;
+    private readonly ReaderDocumentStateWorkflowContext _context;
+    private readonly ReaderDocumentStateWorkflowActions _actions;
 
     public ReaderDocumentStateWorkflowController(
         DocumentStateRestoreController restoreController,
         DocumentStateSaveController saveController,
-        Func<PdfDocumentTabViewModel> getActiveTab,
-        Action<string> setStatusToolText)
+        ReaderDocumentStateWorkflowContext context,
+        ReaderDocumentStateWorkflowActions actions)
     {
         _restoreController = restoreController;
         _saveController = saveController;
-        _getActiveTab = getActiveTab;
-        _setStatusToolText = setStatusToolText;
+        _context = context;
+        _actions = actions;
     }
 
     public async Task LoadPersistedStateAsync(string filePath)
     {
         await _restoreController.LoadPersistedStateAsync(
-            _getActiveTab(),
+            _context.GetActiveTab(),
             filePath,
-            _setStatusToolText);
+            _actions.SetStatusToolText);
     }
 
     public async Task LoadMetadataAsync(
@@ -40,7 +46,7 @@ internal sealed class ReaderDocumentStateWorkflowController
             tab,
             filePath,
             cancellationToken,
-            _setStatusToolText);
+            _actions.SetStatusToolText);
     }
 
     public async Task LoadAnnotationsAsync(
@@ -52,7 +58,7 @@ internal sealed class ReaderDocumentStateWorkflowController
             tab,
             filePath,
             cancellationToken,
-            _setStatusToolText);
+            _actions.SetStatusToolText);
     }
 
     public bool Save(

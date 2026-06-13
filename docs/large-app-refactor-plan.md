@@ -43,11 +43,11 @@
 - 本轮继续拆分窗口 composition state：删除 173 行的 `MainWindow.CompositionState.cs` 聚合文件，改为 `MainWindow.CoreCompositionState.cs`、`MainWindow.DocumentCompositionState.cs`、`MainWindow.ShellCompositionState.cs` 和 `MainWindow.RuntimeState.cs`；配置/基础服务、文档渲染、shell surface/controller 和运行态代理现在分别归档，避免 composition 状态重新膨胀成单一字段仓库。
 - 本轮继续拆分窗口 surface 初始化：删除 203 行的 `MainWindow.SurfaceInitialization.cs` 聚合文件，改为 `MainWindow.PageSurfaceInitialization.cs`、`MainWindow.CommandSurfaceInitialization.cs`、`MainWindow.SidebarSurfaceInitialization.cs`、`MainWindow.ChromeSurfaceInitialization.cs` 和 `MainWindow.InputScrollSurfaceInitialization.cs`；页面/document canvas、命令输入、侧栏、主题/窗口 frame、滚动条/focus 的 UI 绑定入口现在按 surface 归档。
 - 阶段 13 部分完成：为 `HttpRangePdfSource` 增加 `HttpRangeRequestPolicy`、`HttpRangeHostLimiter` 和 `HttpRangeErrorMessages`，远程 HEAD/range GET 请求统一走 per-request timeout、per-host request limit、瞬态异常/408/429/5xx retry 和线性 backoff 策略，策略、限流器、远程错误文案和本地/远程文档显示名已有单元测试覆盖；`PdfMemoryPressurePolicy` 改为接收 `PdfMemoryPressureOptions`，内存阈值、bitmap cache target、页面保护半径和缩略图保留半径已可配置并有单元测试覆盖，窗口侧的 bitmap cache 裁剪、远端页面视觉缓存清理和性能计数器递增已迁入 `ReaderMemoryPressureController`；新增 `scripts/verify.ps1` 和 `.github/workflows/ci.yml`，CI 与本地统一执行 app build、unit test 和 `jls25.pdf` export smoke，且脚本会对 native command 非零退出码硬失败。
-- 阶段 6 缩略图磁盘缓存清理补齐：新增纯 `ThumbnailCacheCleanupPlanner`（LRU 大小预算淘汰 + 过期版本目录识别）并由 `PdfThumbnailDiskCache` 每进程后台 best-effort 应用，版本目录清理、缓存大小上限、最近使用淘汰和孤儿缓存处理已落地并有单元测试覆盖（详见执行记录 56）。
-- 阶段 9 文档状态损坏隔离补齐：`PdfDocumentStateStore` 全量状态解析损坏时将文件隔离为 `.corrupt` 并以默认状态打开，metadata sidecar 损坏仍忽略，已有单元测试覆盖（详见执行记录 57）。
-- 阶段 13 文档打开错误文案补齐：新增 `PdfDocumentLoadException`（继承 `InvalidOperationException`，保留文件→内存回退）携带 `PdfLoadError` 分类，配合纯 `PdfOpenErrorMessageMapper` 将密码/损坏/文件访问/占用/找不到等失败映射为清晰中文文案并由 `ReaderOpenFailureController` 使用，已有单元测试覆盖（详见执行记录 58）。
-- 阶段 13 另存为错误文案补齐：新增纯 `PdfSaveErrorMessageMapper` 将目标文件占用/无写入权限/目标位置缺失等另存为失败映射为清晰中文文案并由 `ReaderSaveCopyController` 使用，已有单元测试覆盖（详见执行记录 59）。
-- `MainWindow` shell 收敛完成：构造函数中残留的 26 个内联 `new XxxController(...)` 全部抽为 `CreateXxx()` 工厂方法（新增 4 个 + 扩展 3 个领域工厂 partial），构造函数现为纯“构造顺序”（60 个 `Create*` + 11 个 `Initialize*` + 窗口 shell 设置）；过程中经对抗式审查工作流发现并修复一处真实构造顺序 NPE（`_tabScrollPositionController` 被 eager 读取但更晚赋值），并经真实 GUI 运行确认文档打开与标签切换路径不再崩溃（详见执行记录 61）。
+- 阶段 6 缩略图磁盘缓存清理补齐：新增纯 `ThumbnailCacheCleanupPlanner`（LRU 大小预算淘汰 + 过期版本目录识别）并由 `PdfThumbnailDiskCache` 每进程后台 best-effort 应用，版本目录清理、缓存大小上限、最近使用淘汰和孤儿缓存处理已落地并有单元测试覆盖（详见执行记录 77）。
+- 阶段 9 文档状态损坏隔离补齐：`PdfDocumentStateStore` 全量状态解析损坏时将文件隔离为 `.corrupt` 并以默认状态打开，metadata sidecar 损坏仍忽略，已有单元测试覆盖（详见执行记录 78）。
+- 阶段 13 文档打开错误文案补齐：新增 `PdfDocumentLoadException`（继承 `InvalidOperationException`，保留文件→内存回退）携带 `PdfLoadError` 分类，配合纯 `PdfOpenErrorMessageMapper` 将密码/损坏/文件访问/占用/找不到等失败映射为清晰中文文案并由 `ReaderOpenFailureController` 使用，已有单元测试覆盖（详见执行记录 79）。
+- 阶段 13 另存为错误文案补齐：新增纯 `PdfSaveErrorMessageMapper` 将目标文件占用/无写入权限/目标位置缺失等另存为失败映射为清晰中文文案并由 `ReaderSaveCopyController` 使用，已有单元测试覆盖（详见执行记录 80）。
+- `MainWindow` shell 收敛完成：构造函数中残留的 26 个内联 `new XxxController(...)` 全部抽为 `CreateXxx()` 工厂方法（新增 4 个 + 扩展 3 个领域工厂 partial），构造函数现为纯“构造顺序”（60 个 `Create*` + 11 个 `Initialize*` + 窗口 shell 设置）；过程中经对抗式审查工作流发现并修复一处真实构造顺序 NPE（`_tabScrollPositionController` 被 eager 读取但更晚赋值），并经真实 GUI 运行确认文档打开与标签切换路径不再崩溃（详见执行记录 82）。
 
 当前验证基线：
 
@@ -57,9 +57,9 @@ dotnet test .\WinPDFium\WinPDFium.Tests\WinPDFium.Tests.csproj -p:Platform=x64 -
 dotnet run --project .\WinPDFium\WinPDFium.ExportSmoke\WinPDFium.ExportSmoke.csproj -p:Platform=x64 -- .\TestData\jls25.pdf
 ```
 
-当前测试数量：`451` 个单元测试通过（含阶段 6 缩略图缓存清理 12 个、阶段 9 状态损坏隔离 3 个、阶段 13 打开错误文案 20 个、阶段 13 另存为错误文案 4 个新增用例）。阶段 0–13 的逐项验收复核（各阶段“验收标准”对照代码证据 + 绿色验证 checkpoint）见执行记录 60。`scripts/verify.ps1 -RunUiSmoke -NoRestore` 已通过 app build、unit test、`jls25.pdf` export smoke、remote range smoke 和 UI launch smoke；export smoke 通过文本抽取、搜索、文本选择、批注导出和重新打开，remote range smoke 通过 loopback HTTP HEAD、byte-range GET、远程 PDF 加载、文本抽取、搜索和文本选择，UI smoke 通过命令行 PDF 启动、主窗口句柄检测和关闭清理。
+当前测试数量：`451` 个单元测试通过（含阶段 6 缩略图缓存清理 12 个、阶段 9 状态损坏隔离 3 个、阶段 13 打开错误文案 20 个、阶段 13 另存为错误文案 4 个新增用例）。阶段 0–13 的逐项验收复核（各阶段“验收标准”对照代码证据 + 绿色验证 checkpoint）见执行记录 81。`scripts/verify.ps1 -RunUiSmoke -NoRestore` 已通过 app build、unit test、`jls25.pdf` export smoke、remote range smoke 和 UI launch smoke；export smoke 通过文本抽取、搜索、文本选择、批注导出和重新打开，remote range smoke 通过 loopback HTTP HEAD、byte-range GET、远程 PDF 加载、文本抽取、搜索和文本选择，UI smoke 通过命令行 PDF 启动、主窗口句柄检测和关闭清理。
 
-阶段验收状态：计划的 13 个阶段（0–13）验收标准均已对照代码确认并通过验证（见执行记录 60、61）。上文部分早期条目仍标注“部分完成/部分准备”，那是写入当时的增量进度记录；各阶段**最终验收状态以执行记录 60 为准（全部完成）**。
+阶段验收状态：计划的 13 个阶段（0–13）验收标准均已对照代码确认并通过验证（见执行记录 81、82）。上文部分早期条目仍标注“部分完成/部分准备”，那是写入当时的增量进度记录；各阶段**最终验收状态以执行记录 81 为准（全部完成）**。
 
 剩余仅为开放式结构收敛（行为中性、无新增可测逻辑、无明确终点，**非阶段验收项**）：
 
@@ -1658,7 +1658,239 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - 保持行为不变：Capture 仍保存当前 scroll offsets；RestoreActiveTab/RestoreLoadedDocument 仍通过 DispatcherQueue 延后执行并校验 active tab；恢复已保存 offset 时仍先更新可见页窗口再 ChangeView，未保存 offset 且 page index 大于 0 时仍委派 ScrollToPage。
 - 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 412 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
 
-## 56. 2026-06-13 执行记录：阶段 6 缩略图磁盘缓存清理策略
+## 56. 2026-06-13 执行记录：Document Scroll Event Surfaces/Actions 收敛
+
+本阶段处理 `DocumentScrollEventController` 的 scroll surface provider、overlay scrollbar 刷新、当前页写入、document UI 刷新、渲染取消、缩略图渲染启动和页面渲染动作混合注入问题，将文档滚动事件入口的 surface 获取和副作用动作分组。
+
+- 新增 `DocumentScrollEventSurfaces` record，聚合 scroll surface controller provider。
+- 新增 `DocumentScrollEventActions` record，聚合 overlay scrollbar 刷新、page index 写入、document UI 刷新、current render 取消、thumbnail rendering 启动和 render-pages-around async 动作。
+- `DocumentScrollEventController` 构造器从多个零散 `Func`/`Action` 参数收敛为 surfaces、visible page window controller、actions。
+- `MainWindow.NavigationRenderWorkflowFactories.cs` 更新 `CreateDocumentScrollEventController` wiring，composition root 仍负责连接 `_scrollSurfaceController`、overlay scrollbar workflow、document UI、work cancellation、thumbnail workflow、page render workflow 和 `_pageIndex`。
+- 保持行为不变：HandleViewChangedAsync 仍先刷新 overlay scrollbar；非 programmatic scroll 时仍捕获 active tab scroll offsets；仍根据 scroll offset 估算 page index 并更新可见页窗口；中间滚动事件仍取消当前 render；滚动结束后仍按 pageChanged 启动缩略图渲染并渲染当前页附近页面。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 57. 2026-06-13 执行记录：Page Render Workflow Context/Actions 收敛
+
+本阶段处理 `ReaderPageRenderWorkflowController` 的 active tab provider、render DPI provider、rendering state、command state 和错误提示动作混合注入问题，将页面渲染 workflow 的读取上下文和副作用动作分组。
+
+- 新增 `ReaderPageRenderWorkflowContext` record，聚合 active tab 与 render DPI provider。
+- 新增 `ReaderPageRenderWorkflowActions` record，聚合 rendering state 写入、command state 刷新和 show error async 动作。
+- `ReaderPageRenderWorkflowController` 构造器从多个零散 `Func`/`Action` 参数收敛为 page render controller、context、actions。
+- `MainWindow.NavigationRenderWorkflowFactories.cs` 更新 `CreatePageRenderWorkflowController` wiring，composition root 仍负责连接 `_activeTab`、window frame render DPI、chrome workflow 和 reader dialog controller。
+- 保持行为不变：RenderPagesAroundAsync 仍把 active tab、render DPI、currentPageOnly/previewOnly/performanceMonitor 和 rendering/command/error callbacks 原样传递给 `PageRenderController.RenderPagesAroundAsync`。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 58. 2026-06-13 执行记录：Page Render Session/Viewport/Actions 收敛
+
+本阶段处理 `PageRenderController` 的 document session alive 判断、memory pressure policy 应用、viewport top/height 和 page display heights provider 混合注入问题，将页面渲染核心 controller 的会话上下文、视口上下文和副作用动作分组。
+
+- 新增 `PageRenderSessionContext` record，聚合 document session alive 判断。
+- 新增 `PageRenderViewportContext` record，聚合 viewport top、viewport height 和 page display heights provider。
+- 新增 `PageRenderActions` record，聚合 memory pressure policy 应用动作。
+- `PageRenderController` 构造器从多个零散 `Func` 参数收敛为 render options、work planner、layout options、session context、viewport context、actions。
+- `MainWindow.NavigationRenderWorkflowFactories.cs` 更新 `CreatePageRenderController` wiring，composition root 仍负责连接 session state、memory pressure controller、scroll surface controller 和 visible page window controller。
+- 保持行为不变：渲染队列、viewport candidate 计算、preview/full/tile 渲染、bitmap cache 命中、session alive 防护、memory pressure 应用和 page top offset 计算逻辑均不变。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 59. 2026-06-13 执行记录：Page Navigation Actions 收敛
+
+本阶段处理 `ReaderPageNavigationController` 的 page index 写入、document UI 刷新、页面滚动、页面渲染和文档状态保存动作分散注入问题，将页面导航 workflow 的副作用动作集中到 actions record。
+
+- 新增 `ReaderPageNavigationActions` record，聚合 page index 写入、document UI 刷新、scroll-to-page、render-pages-around async 和 save document state 动作。
+- `ReaderPageNavigationController` 构造器从多个零散 `Action`/`Func` 参数收敛为 page navigation service 与 actions。
+- `MainWindow.NavigationRenderWorkflowFactories.cs` 更新 `CreatePageNavigationController` wiring，composition root 仍负责连接 `_pageIndex`、document UI、page scroll workflow、page render workflow 和 document state workflow。
+- 保持行为不变：CommitPageNumberAsync 仍在无 engine 或无效输入时刷新 document UI；有效输入仍跳转到解析后的页码；GoToPageAsync 仍 clamp page index、更新 UI、按需滚动、渲染目标页附近页面并保存文档状态。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 60. 2026-06-13 执行记录：Work Cancellation Context/Actions 收敛
+
+本阶段处理 `ReaderWorkCancellationController` 的 document background cancellation token source 读取与写入委托分散注入问题，将后台工作取消 workflow 的动态上下文和写入动作分组。
+
+- 新增 `ReaderWorkCancellationContext` record，聚合 document background cancellation token source provider。
+- 新增 `ReaderWorkCancellationActions` record，聚合 document background cancellation token source 写入动作。
+- `ReaderWorkCancellationController` 构造器从零散 `Func`/`Action` 参数收敛为 page render controller、thumbnail render controller、search session controller、context、actions。
+- `MainWindow.NavigationRenderWorkflowFactories.cs` 更新 `CreateWorkCancellationController` wiring，composition root 仍负责连接 `_documentBackgroundCancellation` 的读取与写入。
+- 保持行为不变：CancelAll 仍按 current render、thumbnail、document background work、search session 的顺序取消；CreateDocumentBackgroundToken 仍先取消旧后台工作，再创建并保存新的 `CancellationTokenSource`；CancelDocumentBackgroundWork 仍 cancel/dispose 旧 CTS 并清空字段。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 61. 2026-06-13 执行记录：Document State Restore Context/Actions 收敛
+
+本阶段处理 `DocumentStateRestoreController` 的 active tab/tab alive 判断、bookmark item 准备、页面显示尺寸刷新、memory pressure policy 应用和 document UI 刷新动作混合注入问题，将文档状态恢复 workflow 的读取上下文和副作用动作分组。
+
+- 新增 `DocumentStateRestoreContext` record，聚合 active tab 与 tab alive 判断。
+- 新增 `DocumentStateRestoreActions` record，聚合 bookmark item 准备、page display sizes 更新、memory pressure policy 应用和 document UI 刷新动作。
+- `DocumentStateRestoreController` 构造器从多个零散 `Action`/`Func` 参数收敛为 zoom/options/planner/store/status service、context、actions。
+- `MainWindow.DocumentWorkflowFactories.cs` 更新 `CreateDocumentStateRestoreController` wiring，composition root 仍负责连接 sidebar content、page layout workflow、session state、memory pressure controller 和 document UI。
+- 保持行为不变：persisted state 与 metadata 仍先 normalize snapshot，再应用 zoom/rotation/page/offset/bookmarks 并刷新 page display sizes；annotation restore 仍校验 tab alive、按 restore plan 处理页面、在 active page/active tab 时刷新 UI，并按 memory pressure 策略中断或延迟低优先级工作。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 62. 2026-06-13 执行记录：Document State Save Workflow Context/Actions 收敛
+
+本阶段处理 `DocumentStateSaveController` 与 `ReaderDocumentStateWorkflowController` 的 active tab provider 和 status text 写入动作分散注入问题，将文档状态保存/加载 workflow 的读取上下文和副作用动作分组。
+
+- 新增 `DocumentStateSaveContext` record，聚合 active tab 判断。
+- 新增 `DocumentStateSaveActions` record，聚合 status text 写入动作。
+- 新增 `ReaderDocumentStateWorkflowContext` record，聚合 active tab provider。
+- 新增 `ReaderDocumentStateWorkflowActions` record，聚合 status tool text 写入动作。
+- `DocumentStateSaveController` 构造器从零散 `Func`/`Action` 参数收敛为 document state store、status text service、context、actions。
+- `ReaderDocumentStateWorkflowController` 构造器从零散 `Func`/`Action` 参数收敛为 restore controller、save controller、context、actions。
+- `MainWindow.DocumentWorkflowFactories.cs` 更新 `CreateDocumentStateSaveController` 与 `CreateDocumentStateWorkflowController` wiring，composition root 仍负责连接 session state、active tab 和 `StatusToolText`。
+- 保持行为不变：Save 仍在路径为空或空 tab 时返回 false；保存成功/失败时仍仅在 showStatus 且目标 tab 为 active tab 时写入状态；LoadPersistedState/LoadMetadata/LoadAnnotations 仍把同一个 status 写入动作传递给 restore controller。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 63. 2026-06-13 执行记录：Sidebar Content Context/Actions 收敛
+
+本阶段处理 `ReaderSidebarContentController` 的 active tab、active/session alive、dark theme provider，以及 sidebar tab、status text、bookmark selection、sidebar chrome、command state 和文档状态保存动作混合注入问题，将侧栏内容 workflow 的读取上下文和副作用动作分组。
+
+- 新增 `ReaderSidebarContentContext` record，聚合 active tab provider、active tab 判断、document session alive 判断和 dark theme provider。
+- 新增 `ReaderSidebarContentActions` record，聚合 sidebar tab 写入、status tool text 写入、bookmark selection 清理/选中、sidebar chrome 刷新、command state 刷新和 document state 保存动作。
+- `ReaderSidebarContentController` 构造器从多个零散 `Func`/`Action` 参数收敛为 bookmark/outline/status service、context、actions。
+- `MainWindow.DocumentWorkflowFactories.cs` 更新 `CreateSidebarContentController` wiring，composition root 仍负责连接 active tab、session state、theme、sidebar chrome/surface、command workflow 和 document state workflow。
+- 保持行为不变：BuildOutlineItemsAsync 仍在 session alive 校验前后保护大纲加载，并为条目应用当前主题；active tab 时仍刷新 sidebar chrome；PrepareBookmarkItem 仍设置主题并延迟绑定删除命令；添加/删除/清空书签仍保持原状态文本、sidebar tab、selection、command state 和保存状态顺序。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke；复查后无 `testhost`/`WinPDFium` 残留进程。
+
+## 64. 2026-06-13 执行记录：Document Background Work Request/Actions 收敛
+
+本阶段处理 `DocumentBackgroundWorkController.Start` 的 tab、engine、file path、open monitor、linearized 标记、cancellation token 和多个后台步骤回调长参数列表问题，将打开文档后的后台工作上下文与执行动作分组。
+
+- 新增 `DocumentBackgroundWorkRequest` record，聚合 tab、engine、file path、open monitor、linearized 标记和 cancellation token。
+- 新增 `DocumentBackgroundWorkActions` record，聚合 first page enhance render、page sizes background load、outline build、annotation load 和 thumbnail rendering 启动动作。
+- `DocumentBackgroundWorkController.Start` 从 11 个参数收敛为 request/actions 两个参数，fire-and-forget 语义保持不变。
+- `ReaderOpenDocumentWorkflowController.StartDocumentBackgroundWork` 更新 request/actions wiring，仍由打开文档 workflow 负责连接 page render、page size controller、sidebar content、document state workflow 和 thumbnail workflow。
+- 保持行为不变：后台任务仍先执行 first_page_enhance，若 token 已取消则返回；随后并行启动 page_size_background、outline_background、annotation_background；继续启动缩略图渲染，并延后写入 open performance log；RunStepAsync 仍吞掉取消、ObjectDisposed 和普通异常并写 Debug 输出。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 65. 2026-06-13 执行记录：Open Document Page Preparation Request/Actions 收敛
+
+本阶段处理 `OpenDocumentPagePreparationController.PrepareAsync` 的 target tab、engine、file path、open monitor、background token 与页面占位、状态 metadata 加载、当前页尺寸确保回调混合参数问题，将打开文档页面准备流程的上下文和动作分组。
+
+- 新增 `OpenDocumentPagePreparationRequest` record，聚合 target tab、engine、file path、open monitor 和 background token。
+- 新增 `OpenDocumentPagePreparationActions` record，聚合 create page placeholders、load document state metadata async 和 ensure page size async 动作。
+- `OpenDocumentPagePreparationController.PrepareAsync` 从 8 个参数收敛为 request/actions 两个参数。
+- `ReaderOpenDocumentWorkflowController.PrepareOpenedDocumentPagesAsync` 更新 request/actions wiring，仍由打开文档 workflow 负责连接 placeholder 创建、document state workflow 和 page size controller。
+- 保持行为不变：PageCount 小于等于 0 时仍直接返回；仍先测量 first_page_size 并读取第一页尺寸，再测量 create_page_placeholders 创建页面占位，随后测量 restore_state_metadata 加载 metadata；当恢复后的 PageIndex 非 0 时仍测量 current_page_size 并确保当前页尺寸。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 66. 2026-06-13 执行记录：Open Document First Page Request/Actions 收敛
+
+本阶段处理 `OpenDocumentFirstPageController.ShowAsync` 的 target tab、file path、open monitor、background token、first page preview render 和 first page UI activation 回调混合参数问题，将打开文档首屏展示流程的上下文和动作分组。
+
+- 新增 `OpenDocumentFirstPageRequest` record，聚合 target tab、file path、open monitor 和 background token。
+- 新增 `OpenDocumentFirstPageActions` record，聚合 render first page preview async 与 complete first page UI activation 动作。
+- `OpenDocumentFirstPageController.ShowAsync` 从 6 个参数收敛为 request/actions 两个参数。
+- `ReaderOpenDocumentWorkflowController.ShowFirstPageForOpenAsync` 更新 request/actions wiring，仍由打开文档 workflow 负责连接 page render workflow、当前 page index 和首屏 UI 激活动作。
+- 保持行为不变：首屏展示仍先测量 first_page_thumbnail_cache 并尝试显示缓存缩略图；缓存未命中时仍测量 render_first_page 并渲染第一页 preview；随后仍标记 time_to_first_page/time_to_interactive，并执行 thumbnail item source 确保和 deferred chrome update。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 67. 2026-06-13 执行记录：First Page Thumbnail Context 收敛
+
+本阶段处理 `FirstPageThumbnailController` 的 active tab alive 判断委托直接注入问题，将首屏缩略图缓存命中的 tab 存活上下文显式建模。
+
+- 新增 `FirstPageThumbnailContext` record，聚合 active tab alive 判断。
+- `FirstPageThumbnailController` 构造器从零散 `Func<PdfDocumentTabViewModel, bool>` 参数收敛为 thumbnail service 与 context。
+- `MainWindow.ThumbnailWorkflowFactories.cs` 更新 `CreateFirstPageThumbnailController` wiring，composition root 仍负责连接 `_tabs.Contains(tab)` 与 `ReferenceEquals(_activeTab, tab)` 判断。
+- 保持行为不变：TryShowCachedCurrentPageAsync 仍只在 rotation 为 0、page index 合法、缓存缩略图存在、目标 tab 仍为 active 且页面仍有效时显示缓存缩略图；缓存 miss/hit performance counter、页面 Thumbnail 和“正在增强...”状态文本逻辑均不变。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 68. 2026-06-13 执行记录：Thumbnail Render Context/Actions 收敛
+
+本阶段处理 `ThumbnailRenderController` 的 document session alive 判断和 memory pressure policy 应用回调混合注入问题，将缩略图渲染 workflow 的读取上下文和副作用动作分组。
+
+- 新增 `ThumbnailRenderContext` record，聚合 document session alive 判断。
+- 新增 `ThumbnailRenderActions` record，聚合 memory pressure policy 应用动作。
+- `ThumbnailRenderController` 构造器从两个零散 `Func` 参数收敛为 thumbnail render context 和 actions。
+- `MainWindow.ThumbnailWorkflowFactories.cs` 更新 `CreateThumbnailRenderController` wiring，composition root 仍负责连接 session state 与 memory pressure controller。
+- 保持行为不变：Start 仍在 tab engine 缺失时返回并取消旧缩略图工作；RenderThumbnailsAsync 仍先校验 document session alive，按 thumbnail plan 遍历页面，渲染前后应用 memory pressure，优先使用页面已有缩略图和磁盘缓存，必要时渲染并保存缩略图，并按 delay policy 降速。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 69. 2026-06-13 执行记录：Search Session Context/Actions 收敛
+
+本阶段处理 `SearchSessionController` 的 active tab 判断、search session alive 判断、搜索状态刷新、高亮 overlay 刷新、搜索状态文本写入、命中导航和错误提示动作混合注入问题，将搜索会话 workflow 的读取上下文和副作用动作分组。
+
+- 新增 `SearchSessionContext` record，聚合 active tab 与 search session alive 判断。
+- 新增 `SearchSessionActions` record，聚合 search status 刷新、highlight overlay 刷新、search status text 写入、navigate-to-hit async 和 show error async 动作。
+- `SearchSessionController` 构造器从多个零散 `Func`/`Action` 参数收敛为 search services/options/planner、context、actions。
+- `MainWindow.SearchWorkflowFactories.cs` 更新 `CreateSearchSessionController` wiring，composition root 仍负责连接 session state、search workflow、SearchStatusText 和 reader dialog controller。
+- 保持行为不变：RunAsync 仍先创建 start state、清理旧结果和高亮、取消旧搜索；仅在 should search 且 engine 存在时启动搜索；每批结果仍校验 search session alive，写入 SearchHits/SearchResults，active tab 时刷新高亮和状态，并首次命中时导航到第一个 hit；取消、ObjectDisposed 和异常处理语义不变。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 70. 2026-06-13 执行记录：Search Navigation Actions 收敛
+
+本阶段处理 `ReaderSearchNavigationController` 的搜索状态刷新和跳转页面动作分散注入问题，将搜索命中导航 workflow 的副作用动作集中到 actions record。
+
+- 新增 `ReaderSearchNavigationActions` record，聚合 update search status 和 go-to-page async 动作。
+- `ReaderSearchNavigationController` 构造器从两个零散 `Action`/`Func` 参数收敛为 search UI state service、search highlight overlay service、actions。
+- `MainWindow.SearchWorkflowFactories.cs` 更新 `CreateSearchNavigationController` wiring，composition root 仍负责连接 search workflow status update 和 page navigation controller。
+- 保持行为不变：NavigateRelativeHitAsync 仍在无命中时返回，并通过 SearchUiStateService 计算相对命中；NavigateToHitAsync 仍校验 hit index、写入 ActiveSearchIndex、刷新状态与高亮，并跳转到命中页；ClearHighlights/UpdateHighlights 仍直接委派 SearchHighlightOverlayService。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 71. 2026-06-13 执行记录：Search Command Context/Surfaces/Actions 收敛
+
+本阶段处理 `ReaderSearchCommandController` 的 active tab provider、search surface provider 和 is updating UI 写入动作混合注入问题，将搜索命令 workflow 的读取上下文、surface 获取和副作用动作分组。
+
+- 新增 `ReaderSearchCommandContext` record，聚合 active tab provider。
+- 新增 `ReaderSearchCommandSurfaces` record，聚合 search surface controller provider。
+- 新增 `ReaderSearchCommandActions` record，聚合 is updating UI 写入动作。
+- `ReaderSearchCommandController` 构造器从多个零散 `Func`/`Action` 参数收敛为 search session controller、search navigation controller、context、surfaces、actions。
+- `MainWindow.SearchWorkflowFactories.cs` 更新 `CreateSearchCommandController` wiring，composition root 仍负责连接 `_activeTab`、`_searchSurfaceController` 和 `_isUpdatingUi`。
+- 保持行为不变：ClearSearchAsync 仍用 try/finally 设置 UI updating 状态并清空搜索框，随后运行空查询；RunSearch/NavigateRelativeHit/NavigateToHit/ClearHighlights/UpdateHighlights 仍对当前 active tab 委派给 search session 或 search navigation controller。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 72. 2026-06-13 执行记录：Search Workflow Context/Surfaces 收敛
+
+本阶段处理 `ReaderSearchWorkflowController` 的 active tab provider 与 search surface provider 直接注入问题，将搜索 workflow 状态刷新所需读取上下文和 UI surface 获取职责分组。
+
+- 新增 `ReaderSearchWorkflowContext` record，聚合 active tab provider。
+- 新增 `ReaderSearchWorkflowSurfaces` record，聚合 search surface controller provider。
+- `ReaderSearchWorkflowController` 构造器从两个零散 `Func` 参数收敛为 search command controller、search UI state service、search UI options、context、surfaces。
+- `MainWindow.SearchWorkflowFactories.cs` 更新 `CreateSearchWorkflowController` wiring，composition root 仍负责连接 `_activeTab` 与 `_searchSurfaceController`。
+- 保持行为不变：ClearSearch/RunSearch/NavigateRelativeHit/NavigateToHit/ClearHighlights/UpdateHighlights 仍原样委派 search command controller；UpdateStatus 仍基于 search box query 状态、active tab search hits、active index 和 result display limit 创建 SearchUiState，并应用到 search surface。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 73. 2026-06-13 执行记录：Page Surface Event Context/Actions 收敛
+
+本阶段处理 `ReaderPageSurfaceEventController` 的 active tab/tool provider、状态文本写入、文档状态保存、评论批注添加和文本选择完成动作混合注入问题，将页面 surface 事件入口的读取上下文和副作用动作分组。
+
+- 新增 `ReaderPageSurfaceEventContext` record，聚合 active tab 与 active tool provider。
+- 新增 `ReaderPageSurfaceEventActions` record，聚合 status tool text 写入、document state 保存、add comment annotation async 和 complete text selection async 动作。
+- `ReaderPageSurfaceEventController` 构造器从多个零散 `Func`/`Action` 参数收敛为 page interaction controller、status text service、context、actions。
+- `ReaderPageSurfaceFactory.cs` 更新 page surface events wiring，factory 仍负责把 MainWindow 传入的 active context、状态保存、批注 workflow、文本选择完成和状态文本动作连接到事件 controller。
+- 保持行为不变：tap 仍按 active tool 判断并添加评论批注；pointer pressed 仍清理文本选择并在开始文本选择时写入状态；pointer moved/released/canceled/capture lost 仍委派 page interaction controller；文本选择完成、批注 gesture 完成状态文本与文档状态保存顺序保持不变。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 74. 2026-06-13 执行记录：Text Selection Completion Actions 收敛
+
+本阶段处理 `TextSelectionCompletionController` 的状态文本写入、命令状态刷新和错误提示动作分散注入问题，将文本选择完成流程的副作用动作集中到 actions record。
+
+- 新增 `TextSelectionCompletionActions` record，聚合 status text 写入、command state 刷新和 show error async 动作。
+- `TextSelectionCompletionController` 构造器从三个零散 `Action`/`Func` 参数收敛为 page interaction controller、text selection overlay service、status text service、actions。
+- `ReaderPageSurfaceFactory.cs` 更新 text selection completion wiring，factory 仍负责把 MainWindow 传入的状态文本、命令状态刷新和错误提示动作连接到 controller。
+- 保持行为不变：CompleteAsync 仍在 engine 为空时返回；无需查询文本时仍清理 selection overlay 并写入“未选择文本”状态；查询成功但无法应用结果时仍写入无文本状态；成功选择文本时仍写入已选文本状态并刷新命令状态；异常时仍清理文本选择并显示错误。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke；复查后无 `testhost`/`WinPDFium` 残留进程。
+
+## 75. 2026-06-13 执行记录：Page Surface Factory Context/Actions 收敛
+
+本阶段处理 `ReaderPageSurfaceFactory.Create` 的 active tab/tool provider、状态文本、文档状态保存、评论批注、文本选择完成、命令状态刷新和错误提示动作长参数列表问题，将页面 surface 组合工厂的读取上下文和副作用动作分组。
+
+- 新增 `ReaderPageSurfaceFactoryContext` record，聚合 active tab 与 active tool provider。
+- 新增 `ReaderPageSurfaceFactoryActions` record，聚合 status tool text 写入、document state 保存、add comment annotation async、complete text selection async、command state 刷新和 show error async 动作。
+- `ReaderPageSurfaceFactory.Create` 从多个零散 `Func`/`Action` 参数收敛为 document canvas、gesture/services 和 factory context/actions。
+- `MainWindow.PageSurfaceInitialization.cs` 更新 `InitializePageSurfaceController` wiring，composition root 仍负责连接 `_activeTab`、`_activeTool`、状态文本、document state workflow、annotation workflow、text selection completion、chrome workflow 和 dialog controller。
+- 保持行为不变：factory 仍创建 page surface、page interaction、page surface events、surface handler 和 text selection completion；事件 controller 与文本选择 completion 获得的实际 delegate 不变，只是通过 factory context/actions 分组传递。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 76. 2026-06-13 执行记录：Document Canvas Handler Context/Actions 收敛
+
+本阶段处理 `ReaderDocumentCanvasHandlerController` 的 active tab、page index、is updating from scroll provider 和 overlay scrollbar refresh plan 应用动作混合注入问题，将文档画布事件 handler 的读取上下文和副作用动作分组。
+
+- 新增 `ReaderDocumentCanvasHandlerContext` record，聚合 active tab、page index 和 is updating from scroll provider。
+- 新增 `ReaderDocumentCanvasHandlerActions` record，聚合 overlay scrollbar refresh plan 应用动作。
+- `ReaderDocumentCanvasHandlerController` 构造器从多个零散 `Func`/`Action` 参数收敛为 document canvas、document scroll event controller、context、actions。
+- `MainWindow.PageSurfaceInitialization.cs` 更新 `InitializeDocumentSurfaceController` wiring，composition root 仍负责连接 `_activeTab`、`_pageIndex`、`_isUpdatingFromScroll` 和 overlay scrollbar workflow。
+- 保持行为不变：Register 仍注册 scroll viewer view changed、scroll viewer size changed 和 page items control size changed；ViewChanged 仍把 active tab、page index、updating-from-scroll 状态和 IsIntermediate 传给 document scroll event controller；SizeChanged 仍创建 SizeChanged refresh plan 并交给 overlay scrollbar workflow。
+- 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore`、`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 77. 2026-06-13 执行记录：阶段 6 缩略图磁盘缓存清理策略
 
 本阶段补齐阶段 6 计划中尚未实现的缩略图磁盘缓存清理策略。原 `PdfThumbnailDiskCache` 只写入 PNG 而从不清理，缺少版本目录清理、缓存大小上限、最近使用淘汰和孤儿缓存处理，长期运行会无界增长。
 
@@ -1667,7 +1899,7 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - 新增 `WinPDFium.Tests/ThumbnailCacheCleanupPlannerTests.cs`，覆盖预算内不淘汰、恰好等于预算不淘汰、超预算按 LRU 淘汰、淘汰至预算内、同时间 ordinal 兜底、负 size 视为 0、空/null 输入、全部超大可清空、版本目录筛选当前/非当前、忽略空目录名、默认预算值等 12 个用例。
 - 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore` 与 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -NoRestore`；完整验证包含 427 个单元测试（含新增 12 个）、892 页 export smoke、远程 HEAD=1/range GET=14。
 
-## 57. 2026-06-13 执行记录：阶段 9 文档状态损坏隔离
+## 78. 2026-06-13 执行记录：阶段 9 文档状态损坏隔离
 
 本阶段补齐阶段 9 计划中“full state 损坏时备份为 `.corrupt`”的损坏处理。原 `PdfDocumentStateStore.LoadAsync` 在 JSON 损坏时直接抛出，`LoadMetadataAsync` 读取全量状态文件的 `JsonDocument.Parse` 回退路径完全未保护，损坏的状态文件会反复抛错。
 
@@ -1676,7 +1908,7 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - 新增 3 个单元测试：损坏 full-state 在 `LoadAsync` 与 `LoadMetadataAsync` 下均隔离为 `.corrupt`、原文件移除并返回 null，以及有效状态加载不会产生 `.corrupt` 备份。
 - 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore` 与 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -NoRestore`；完整验证包含 427 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14。
 
-## 58. 2026-06-13 执行记录：阶段 13 文档打开错误清晰文案
+## 79. 2026-06-13 执行记录：阶段 13 文档打开错误清晰文案
 
 本阶段补齐阶段 13 计划中的 “PDFium load error mapping / corrupted PDF handling / password PDF / file access / clear error message”。原打开失败路径直接把异常 `Message` 弹给用户，例如 `PDFium failed to load document from file. Error=4 (password required or incorrect password).`，是技术性英文串而非清晰用户文案。
 
@@ -1687,7 +1919,7 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - 新增 `WinPDFium.Tests/PdfOpenErrorMessageMapperTests.cs`：覆盖 8 个原生码分类、`FromNativeError` 字段填充、异常确为 `InvalidOperationException`（保护回退）、6 个类别文案映射、文件未找到/权限/占用/兜底文案，并断言用户文案不泄露技术细节，共 20 个新增用例。
 - 验证：已执行并通过 `dotnet build WinPDFium\WinPDFium\WinPDFium.csproj -p:Platform=x64 --no-restore` 与 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -NoRestore`；完整验证包含 447 个单元测试（含新增 20 个）、892 页 export smoke、远程 HEAD=1/range GET=14。smoke 仍正常加载有效文档，确认 Pdfium 异常类型变更未破坏加载路径。
 
-## 59. 2026-06-13 执行记录：阶段 13 另存为错误清晰文案
+## 80. 2026-06-13 执行记录：阶段 13 另存为错误清晰文案
 
 本阶段补齐阶段 13 计划中的 “save target locked” 与另存为错误文案。原 `ReaderSaveCopyController` 在另存为失败时直接弹出 `ex.Message`，目标文件被占用或无写入权限时用户看到的是原始技术串。
 
@@ -1696,7 +1928,7 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - 新增 `WinPDFium.Tests/PdfSaveErrorMessageMapperTests.cs`：覆盖占用、权限、目标位置不存在和兜底文案，并断言不泄露技术细节，共 4 个新增用例。
 - 验证：已执行并通过 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify.ps1 -NoRestore`；完整验证包含 451 个单元测试（含新增 4 个）、892 页 export smoke、远程 HEAD=1/range GET=14。
 
-## 60. 2026-06-13 阶段验收复核：阶段 0–13 逐项确认（代码证据 + 验证 checkpoint）
+## 81. 2026-06-13 阶段验收复核：阶段 0–13 逐项确认（代码证据 + 验证 checkpoint）
 
 本节对计划第 5 章的 13 个阶段（0–13）逐一对照各自“验收标准”，给出当前代码中的落地证据，作为分阶段完成的显式验收 checkpoint。本次复核共享同一组验证基线（命令与结果见末尾“本次验收验证结果”），代码自上一次验证后未变更，故所有阶段以同一组绿色验证作为 checkpoint。
 
@@ -1728,7 +1960,7 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - `MainWindow` 不再包含具体 PDF 渲染算法。
 
 ### 阶段 6：缩略图与磁盘缓存 — 通过
-- `ThumbnailService` + `PdfThumbnailDiskCache`（URI/BitmapImage 加载，PNG 落盘）；本轮新增 `ThumbnailCacheCleanupPlanner` 补齐版本目录清理、缓存大小上限、LRU 淘汰与孤儿缓存处理（详见执行记录 56）。
+- `ThumbnailService` + `PdfThumbnailDiskCache`（URI/BitmapImage 加载，PNG 落盘）；本轮新增 `ThumbnailCacheCleanupPlanner` 补齐版本目录清理、缓存大小上限、LRU 淘汰与孤儿缓存处理（详见执行记录 77）。
 
 ### 阶段 7：搜索与文本层 — 通过
 - `WinPDFium.Application/SearchService.cs`、`SearchUiStateService`/`SearchUiOptions`、`SearchHighlightGeometryPlanner` 与 `ReaderSearchNavigationController`、`TextSelectionOverlayService` 承接搜索、命中导航、PDF↔显示坐标转换与高亮，单元测试覆盖。
@@ -1737,7 +1969,7 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - 批注核心数据（`PersistedAnnotation`/`PdfExportPageAnnotations`）与 UI 显示模型分离；`AnnotationExportService`（Application）包装 `PdfAnnotationExporter`（Pdfium），`AnnotationExportMapper`/`AnnotationService`（UI）负责坐标与 view model 映射；`AnnotationLayoutPlanner`、`AnnotationRestorePlanner`、`PdfAnnotationGeometryMapper` 有单元测试。
 
 ### 阶段 9：状态持久化 — 通过
-- `IDocumentStateStore` + `PdfDocumentStateStore`（sidecar metadata + full state，含本地/远程 URL key 策略）；本轮新增损坏隔离：full state 解析损坏移至 `.corrupt` 并以默认状态打开，metadata 损坏忽略（详见执行记录 57）。
+- `IDocumentStateStore` + `PdfDocumentStateStore`（sidecar metadata + full state，含本地/远程 URL key 策略）；本轮新增损坏隔离：full state 解析损坏移至 `.corrupt` 并以默认状态打开，metadata 损坏忽略（详见执行记录 78）。
 
 ### 阶段 10：打印与导出 — 通过
 - 平台层 `FilePickerService`、`DialogService`、`ClipboardService`、`WindowPlatformService`；业务层 `DocumentExportService`、`DocumentExportStatusService` 与 `ReaderPrintController`/`PrintDocumentController`/`PrintRoutingService`。打印走 WinUI 内存渲染（`PrintDocument`），不落临时 PDF，故“临时打印文件清理”对当前架构不适用。
@@ -1753,7 +1985,7 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - 打开性能指标齐备：`detect_linearized`/`load_document`/`first_page_size`/`render_first_page`/`restore_loaded_position` 等耗时段，`page_bitmap_cache_hit|miss`、`thumbnail_disk_cache_hit|miss`、`render_cancel_count`、`memory_pressure_critical|elevated_count` 等计数。
 - 远程加强：`HttpRangeRequestPolicy`（per-request timeout / per-host limit / 瞬态+408/429/5xx retry / 线性 backoff）+ `HttpRangeErrorMessages` 清晰文案，loopback byte-range 集成 smoke。
 - 内存：bitmap cache target、页面保护半径、缩略图保留半径可配置（`PdfMemoryPressureOptions`）；按设计不强制 `GC.Collect`（“if needed” 判定为不需要，改以缓存裁剪应对压力，符合最佳实践）。
-- 异常映射：本轮新增 `PdfDocumentLoadException`/`PdfOpenErrorMessageMapper`（密码/损坏/访问/占用/找不到）与 `PdfSaveErrorMessageMapper`（占用/权限/位置缺失），覆盖 PDFium load error mapping、corrupted PDF、password、file access、save target locked（详见执行记录 58、59）。
+- 异常映射：本轮新增 `PdfDocumentLoadException`/`PdfOpenErrorMessageMapper`（密码/损坏/访问/占用/找不到）与 `PdfSaveErrorMessageMapper`（占用/权限/位置缺失），覆盖 PDFium load error mapping、corrupted PDF、password、file access、save target locked（详见执行记录 79、80）。
 - 自动化：`scripts/verify.ps1` 与 `.github/workflows/ci.yml` 统一执行 build/test/export smoke/remote range smoke，可选 UI launch smoke。
 
 ### 本次验收验证结果
@@ -1761,7 +1993,7 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - 结果：app build 0 warning / 0 error；单元测试 451 全通过；export smoke 通过文本抽取/搜索/文本选择/批注导出/重新打开（892 页）；remote range smoke 通过 loopback HTTP（HEAD=1、byte-range GET=14、892 页）。
 - 结论：计划阶段 0–13 的验收标准均已对照代码确认并有绿色验证 checkpoint；剩余仅为开放式的 `MainWindow`/XAML 结构收敛（不改变行为、无新增可测逻辑）。
 
-## 61. 2026-06-13 执行记录：MainWindow 构造函数完全工厂化 + 修复构造顺序 NPE
+## 82. 2026-06-13 执行记录：MainWindow 构造函数完全工厂化 + 修复构造顺序 NPE
 
 本阶段完成 `MainWindow` shell 收敛的“全部完成”目标：将构造函数中残留的 26 个内联 `new XxxController(...)` 全部抽为 `CreateXxx()` 工厂方法，使构造函数收敛为纯粹的“构造顺序”（一串 `_x = CreateX();` + `InitializeX();` + 窗口 shell 设置），并在过程中发现并修复一处真实的构造顺序空引用缺陷。
 

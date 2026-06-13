@@ -3,26 +3,32 @@ using System.Threading.Tasks;
 
 namespace WinPDFium;
 
+internal sealed record ReaderSearchWorkflowContext(
+    Func<PdfDocumentTabViewModel> GetActiveTab);
+
+internal sealed record ReaderSearchWorkflowSurfaces(
+    Func<ReaderSearchSurfaceController?> GetSearchSurfaceController);
+
 internal sealed class ReaderSearchWorkflowController
 {
     private readonly ReaderSearchCommandController _searchCommandController;
     private readonly SearchUiStateService _searchUiStateService;
     private readonly SearchUiOptions _searchUiOptions;
-    private readonly Func<PdfDocumentTabViewModel> _getActiveTab;
-    private readonly Func<ReaderSearchSurfaceController?> _getSearchSurfaceController;
+    private readonly ReaderSearchWorkflowContext _context;
+    private readonly ReaderSearchWorkflowSurfaces _surfaces;
 
     public ReaderSearchWorkflowController(
         ReaderSearchCommandController searchCommandController,
         SearchUiStateService searchUiStateService,
         SearchUiOptions searchUiOptions,
-        Func<PdfDocumentTabViewModel> getActiveTab,
-        Func<ReaderSearchSurfaceController?> getSearchSurfaceController)
+        ReaderSearchWorkflowContext context,
+        ReaderSearchWorkflowSurfaces surfaces)
     {
         _searchCommandController = searchCommandController;
         _searchUiStateService = searchUiStateService;
         _searchUiOptions = searchUiOptions;
-        _getActiveTab = getActiveTab;
-        _getSearchSurfaceController = getSearchSurfaceController;
+        _context = context;
+        _surfaces = surfaces;
     }
 
     public async Task ClearSearchAsync()
@@ -57,12 +63,12 @@ internal sealed class ReaderSearchWorkflowController
 
     public void UpdateStatus()
     {
-        PdfDocumentTabViewModel tab = _getActiveTab();
+        PdfDocumentTabViewModel tab = _context.GetActiveTab();
         SearchUiState state = _searchUiStateService.CreateState(
-            _getSearchSurfaceController()?.HasSearchQuery() == true,
+            _surfaces.GetSearchSurfaceController()?.HasSearchQuery() == true,
             tab.SearchHits.Count,
             tab.ActiveSearchIndex,
             _searchUiOptions.ResultDisplayLimit);
-        _getSearchSurfaceController()?.ApplySearchStatus(state);
+        _surfaces.GetSearchSurfaceController()?.ApplySearchStatus(state);
     }
 }

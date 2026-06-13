@@ -6,6 +6,16 @@ using WinPDFium.Core;
 
 namespace WinPDFium;
 
+internal sealed record DocumentStateRestoreContext(
+    Func<PdfDocumentTabViewModel, bool> IsActiveTab,
+    Func<PdfDocumentTabViewModel, bool> IsTabAlive);
+
+internal sealed record DocumentStateRestoreActions(
+    Action<ReaderSidebarItem> PrepareBookmarkItem,
+    Action<PdfDocumentTabViewModel> UpdatePageDisplaySizes,
+    Func<PdfDocumentTabViewModel, PdfMemoryPressureSnapshot> ApplyMemoryPressurePolicy,
+    Action UpdateDocumentUi);
+
 internal sealed class DocumentStateRestoreController
 {
     private readonly ReaderZoomOptions _zoomOptions;
@@ -14,12 +24,8 @@ internal sealed class DocumentStateRestoreController
     private readonly PdfMemoryPressurePolicy _memoryPressurePolicy;
     private readonly IDocumentStateStore _documentStateStore;
     private readonly ReaderStatusTextService _statusTextService;
-    private readonly Action<ReaderSidebarItem> _prepareBookmarkItem;
-    private readonly Action<PdfDocumentTabViewModel> _updatePageDisplaySizes;
-    private readonly Func<PdfDocumentTabViewModel, bool> _isActiveTab;
-    private readonly Func<PdfDocumentTabViewModel, bool> _isTabAlive;
-    private readonly Func<PdfDocumentTabViewModel, PdfMemoryPressureSnapshot> _applyMemoryPressurePolicy;
-    private readonly Action _updateDocumentUi;
+    private readonly DocumentStateRestoreContext _context;
+    private readonly DocumentStateRestoreActions _actions;
 
     public DocumentStateRestoreController(
         ReaderZoomOptions zoomOptions,
@@ -28,12 +34,8 @@ internal sealed class DocumentStateRestoreController
         PdfMemoryPressurePolicy memoryPressurePolicy,
         IDocumentStateStore documentStateStore,
         ReaderStatusTextService statusTextService,
-        Action<ReaderSidebarItem> prepareBookmarkItem,
-        Action<PdfDocumentTabViewModel> updatePageDisplaySizes,
-        Func<PdfDocumentTabViewModel, bool> isActiveTab,
-        Func<PdfDocumentTabViewModel, bool> isTabAlive,
-        Func<PdfDocumentTabViewModel, PdfMemoryPressureSnapshot> applyMemoryPressurePolicy,
-        Action updateDocumentUi)
+        DocumentStateRestoreContext context,
+        DocumentStateRestoreActions actions)
     {
         _zoomOptions = zoomOptions;
         _annotationRestorePlanner = annotationRestorePlanner;
@@ -41,12 +43,8 @@ internal sealed class DocumentStateRestoreController
         _memoryPressurePolicy = memoryPressurePolicy;
         _documentStateStore = documentStateStore;
         _statusTextService = statusTextService;
-        _prepareBookmarkItem = prepareBookmarkItem;
-        _updatePageDisplaySizes = updatePageDisplaySizes;
-        _isActiveTab = isActiveTab;
-        _isTabAlive = isTabAlive;
-        _applyMemoryPressurePolicy = applyMemoryPressurePolicy;
-        _updateDocumentUi = updateDocumentUi;
+        _context = context;
+        _actions = actions;
     }
 
     public void ApplyPersistedState(PdfDocumentTabViewModel tab, PersistedDocumentState state)
@@ -81,7 +79,7 @@ internal sealed class DocumentStateRestoreController
         }
 
         ApplyBookmarks(tab, snapshot);
-        _updatePageDisplaySizes(tab);
+        _actions.UpdatePageDisplaySizes(tab);
     }
 
     public void ApplyMetadata(PdfDocumentTabViewModel tab, PdfDocumentStateMetadata state)
@@ -93,7 +91,7 @@ internal sealed class DocumentStateRestoreController
             _zoomOptions.Maximum);
         ApplySnapshot(tab, snapshot);
         ApplyBookmarks(tab, snapshot);
-        _updatePageDisplaySizes(tab);
+        _actions.UpdatePageDisplaySizes(tab);
     }
 
     public async Task LoadPersistedStateAsync(
@@ -141,7 +139,7 @@ internal sealed class DocumentStateRestoreController
         }
         catch
         {
-            if (_isActiveTab(tab))
+            if (_context.IsActiveTab(tab))
             {
                 setStatusText(_statusTextService.DocumentStateRestoreFailed());
             }
@@ -174,7 +172,7 @@ internal sealed class DocumentStateRestoreController
         }
         catch
         {
-            if (_isActiveTab(tab))
+            if (_context.IsActiveTab(tab))
             {
                 setStatusText(_statusTextService.AnnotationRestoreFailed());
             }
@@ -188,7 +186,7 @@ internal sealed class DocumentStateRestoreController
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!_isTabAlive(tab) ||
+        if (!_context.IsTabAlive(tab) ||
             state.Pages.Count == 0 ||
             tab.Pages.Any(page => page.Annotations.Count > 0))
         {
@@ -219,12 +217,12 @@ internal sealed class DocumentStateRestoreController
             }
 
             processedPageCount++;
-            if (pageIndex == tab.PageIndex && _isActiveTab(tab))
+            if (pageIndex == tab.PageIndex && _context.IsActiveTab(tab))
             {
-                _updateDocumentUi();
+                _actions.UpdateDocumentUi();
             }
 
-            PdfMemoryPressureSnapshot pressure = _applyMemoryPressurePolicy(tab);
+            PdfMemoryPressureSnapshot pressure = _actions.ApplyMemoryPressurePolicy(tab);
             if (_memoryPressurePolicy.ShouldPauseLowPriorityWork(
                 pressure.Level,
                 processedPageCount > plan.ImmediatePageCount))
@@ -238,9 +236,9 @@ internal sealed class DocumentStateRestoreController
             }
         }
 
-        if (_isActiveTab(tab))
+        if (_context.IsActiveTab(tab))
         {
-            _updateDocumentUi();
+            _actions.UpdateDocumentUi();
         }
     }
 
@@ -262,7 +260,7 @@ internal sealed class DocumentStateRestoreController
                 bookmark.Title,
                 bookmark.PageIndex,
                 bookmark.Level);
-            _prepareBookmarkItem(item);
+            _actions.PrepareBookmarkItem(item);
             tab.BookmarkItems.Add(item);
         }
     }

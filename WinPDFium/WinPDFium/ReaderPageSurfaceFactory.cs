@@ -11,6 +11,18 @@ internal sealed record ReaderPageSurfaces(
     ReaderPageSurfaceHandlerController PageSurfaceHandlers,
     TextSelectionCompletionController TextSelectionCompletion);
 
+internal sealed record ReaderPageSurfaceFactoryContext(
+    Func<PdfDocumentTabViewModel> GetActiveTab,
+    Func<string?> GetActiveTool);
+
+internal sealed record ReaderPageSurfaceFactoryActions(
+    Action<string> SetStatusToolText,
+    Func<PdfDocumentTabViewModel, bool> SaveDocumentState,
+    Func<PdfPageViewModel, Windows.Foundation.Point, Task> AddCommentAnnotationAsync,
+    Func<PdfPageViewModel, Windows.Foundation.Point, Windows.Foundation.Point, Task> CompleteTextSelectionAsync,
+    Action UpdateCommandState,
+    Func<string, string, Task> ShowErrorAsync);
+
 internal static class ReaderPageSurfaceFactory
 {
     public static ReaderPageSurfaces Create(
@@ -19,14 +31,8 @@ internal static class ReaderPageSurfaceFactory
         AnnotationService annotationService,
         TextSelectionOverlayService textSelectionOverlayService,
         ReaderStatusTextService statusTextService,
-        Func<PdfDocumentTabViewModel> getActiveTab,
-        Func<string?> getActiveTool,
-        Action<string> setStatusToolText,
-        Func<PdfDocumentTabViewModel, bool> saveDocumentState,
-        Func<PdfPageViewModel, Windows.Foundation.Point, Task> addCommentAnnotationAsync,
-        Func<PdfPageViewModel, Windows.Foundation.Point, Windows.Foundation.Point, Task> completeTextSelectionAsync,
-        Action updateCommandState,
-        Func<string, string, Task> showErrorAsync)
+        ReaderPageSurfaceFactoryContext context,
+        ReaderPageSurfaceFactoryActions actions)
     {
         var pageSurface = new ReaderPageSurfaceController(documentCanvas.PageItemsControl);
         var pageInteraction = new ReaderPageInteractionController(
@@ -38,12 +44,14 @@ internal static class ReaderPageSurfaceFactory
         var pageSurfaceEvents = new ReaderPageSurfaceEventController(
             pageInteraction,
             statusTextService,
-            getActiveTab,
-            getActiveTool,
-            setStatusToolText,
-            saveDocumentState,
-            addCommentAnnotationAsync,
-            completeTextSelectionAsync);
+            new ReaderPageSurfaceEventContext(
+                GetActiveTab: context.GetActiveTab,
+                GetActiveTool: context.GetActiveTool),
+            new ReaderPageSurfaceEventActions(
+                SetStatusToolText: actions.SetStatusToolText,
+                SaveDocumentState: actions.SaveDocumentState,
+                AddCommentAnnotationAsync: actions.AddCommentAnnotationAsync,
+                CompleteTextSelectionAsync: actions.CompleteTextSelectionAsync));
 
         return new ReaderPageSurfaces(
             pageSurface,
@@ -54,8 +62,9 @@ internal static class ReaderPageSurfaceFactory
                 pageInteraction,
                 textSelectionOverlayService,
                 statusTextService,
-                setStatusToolText,
-                updateCommandState,
-                showErrorAsync));
+                new TextSelectionCompletionActions(
+                    SetStatusText: actions.SetStatusToolText,
+                    UpdateCommandState: actions.UpdateCommandState,
+                    ShowErrorAsync: actions.ShowErrorAsync)));
     }
 }

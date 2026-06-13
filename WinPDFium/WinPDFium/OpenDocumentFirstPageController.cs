@@ -5,6 +5,16 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record OpenDocumentFirstPageRequest(
+    PdfDocumentTabViewModel TargetTab,
+    string FilePath,
+    PdfOpenPerformanceMonitor OpenMonitor,
+    CancellationToken BackgroundToken);
+
+internal sealed record OpenDocumentFirstPageActions(
+    Func<Task> RenderFirstPagePreviewAsync,
+    Action CompleteFirstPageUiActivation);
+
 internal sealed class OpenDocumentFirstPageController
 {
     private readonly FirstPageThumbnailController _firstPageThumbnailController;
@@ -15,33 +25,29 @@ internal sealed class OpenDocumentFirstPageController
     }
 
     public async Task ShowAsync(
-        PdfDocumentTabViewModel targetTab,
-        string filePath,
-        PdfOpenPerformanceMonitor openMonitor,
-        CancellationToken backgroundToken,
-        Func<Task> renderFirstPagePreviewAsync,
-        Action completeFirstPageUiActivation)
+        OpenDocumentFirstPageRequest request,
+        OpenDocumentFirstPageActions actions)
     {
         bool firstPageVisibleFromThumbnail;
-        using (openMonitor.Measure("first_page_thumbnail_cache"))
+        using (request.OpenMonitor.Measure("first_page_thumbnail_cache"))
         {
             firstPageVisibleFromThumbnail = await _firstPageThumbnailController.TryShowCachedCurrentPageAsync(
-                targetTab,
-                filePath,
-                openMonitor,
-                backgroundToken);
+                request.TargetTab,
+                request.FilePath,
+                request.OpenMonitor,
+                request.BackgroundToken);
         }
 
         if (!firstPageVisibleFromThumbnail)
         {
-            using (openMonitor.Measure("render_first_page"))
+            using (request.OpenMonitor.Measure("render_first_page"))
             {
-                await renderFirstPagePreviewAsync();
+                await actions.RenderFirstPagePreviewAsync();
             }
         }
 
-        openMonitor.Mark("time_to_first_page");
-        openMonitor.Mark("time_to_interactive");
-        completeFirstPageUiActivation();
+        request.OpenMonitor.Mark("time_to_first_page");
+        request.OpenMonitor.Mark("time_to_interactive");
+        actions.CompleteFirstPageUiActivation();
     }
 }
