@@ -247,7 +247,8 @@ namespace WinPDFium
         {
             return new OpenDocumentSessionController(
                 _zoomOptions,
-                query => _searchSurfaceController?.ApplySearchQuery(query));
+                new OpenDocumentSessionActions(
+                    ApplySearchQuery: query => _searchSurfaceController?.ApplySearchQuery(query)));
         }
     }
 }

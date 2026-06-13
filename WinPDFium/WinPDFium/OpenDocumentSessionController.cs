@@ -4,17 +4,20 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
+internal sealed record OpenDocumentSessionActions(
+    Action<string> ApplySearchQuery);
+
 internal sealed class OpenDocumentSessionController
 {
     private readonly ReaderZoomOptions _zoomOptions;
-    private readonly Action<string> _applySearchQuery;
+    private readonly OpenDocumentSessionActions _actions;
 
     public OpenDocumentSessionController(
         ReaderZoomOptions zoomOptions,
-        Action<string> applySearchQuery)
+        OpenDocumentSessionActions actions)
     {
         _zoomOptions = zoomOptions;
-        _applySearchQuery = applySearchQuery;
+        _actions = actions;
     }
 
     public void InitializeOpenedDocument(
@@ -37,7 +40,7 @@ internal sealed class OpenDocumentSessionController
         tab.BookmarkItems.Clear();
         tab.SelectedText = string.Empty;
         tab.SelectedTextPageIndex = -1;
-        _applySearchQuery(string.Empty);
+        _actions.ApplySearchQuery(string.Empty);
     }
 
     public void ResetDocumentView(PdfDocumentTabViewModel tab, bool clearPath)
@@ -64,6 +67,6 @@ internal sealed class OpenDocumentSessionController
             tab.Title = "未打开文档";
         }
 
-        _applySearchQuery(string.Empty);
+        _actions.ApplySearchQuery(string.Empty);
     }
 }

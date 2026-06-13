@@ -2003,3 +2003,55 @@ dotnet run --project .\WinPDFium\WinPDFium.RemoteRangeSmoke\WinPDFium.RemoteRang
 - **修复构造顺序 NPE（真实缺陷）**：`CreateTabActivationWorkflowController` 以 eager（非 lambda）方式读取 `_tabScrollPositionController`，但该 `readonly` 字段在构造序列中更晚才赋值，导致 `ReaderTabActivationWorkflowController` 永久持有 `null`，进而在 `ActivateTab→CaptureActiveTabScrollPosition` 和文档打开的 `RestoreLoadedDocumentPosition` 路径上抛 `NullReferenceException`。该缺陷在 build/unit test/headless smoke 中均不可见（这些路径都不构造 `MainWindow`）。修复方式：将 `_visiblePageWindowController` 与 `_tabScrollPositionController` 的创建前移到 `_tabActivationWorkflowController` 之前（二者自身的 eager 依赖 `PageLayoutOptions` 字段与 `SessionState` 均已就绪）。
 - 对照复核：通过 3 路并行对抗式审查（construction-order hazard / completeness / behavior-equivalence）+ 综合裁决工作流，独立确认：60/60 工厂调用均可解析、无孤儿/重复、surface-init 与 shell 设置完整、各工厂体为忠实 `return new X(...)`、除上述一处外所有 eager 依赖均被更早行满足；综合裁决在修复前为 NO-GO（指向同一处缺陷），修复后为 GO。
 - 验证：`scripts\verify.ps1 -NoRestore` 通过（build 0/0、451 单元测试、892 页 export smoke、远程 HEAD=1/range GET=14）；并通过真实 GUI 运行确认：启动后命令行 `jls25.pdf` 成功打开（标题为文档名、未被失败处理器重置），随后会话恢复并切换到上次会话的另一文档标签（成功走通 `ActivateTab→CaptureActiveTabScrollPosition` 这一正是该 NPE 缺陷所在的路径），全程无崩溃，确认修复在目标代码路径上生效。
+
+## 83. 2026-06-13 执行记录：Deferred Chrome Update Actions 验收收口（执行计划阶段 77）
+
+承接 `docs/large-app-refactor-execution-plan.md` 阶段 77。`ReaderDeferredChromeUpdateController` 已改为接收 `ReaderDeferredChromeUpdateActions` record（聚合 overlay scrollbar 刷新、active sidebar scroll viewer hook、sidebar overlay scrollbar 刷新），`MainWindow.PageSurfaceInitialization.cs` 的 wiring 已同步；本阶段完成此前被中断的验收收口。
+
+- 确认 `ReaderDeferredChromeUpdateController` 构造器为 `DispatcherQueue` + `ReaderDeferredChromeUpdateActions`，不再持有散列 `Action`。
+- 确认 `QueueDeferredChromeUpdate` 调度顺序不变：先在 UI 队列内依次执行 overlay scrollbar 刷新、sidebar scroll viewer hook、sidebar overlay scrollbar 刷新，再二次 enqueue document/sidebar overlay scrollbar 刷新。
+- 验证：已执行并通过 `dotnet build ... --no-restore`、`scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 84. 2026-06-13 执行记录：Tab Collection Binding Context/Actions 收敛（执行计划阶段 78）
+
+承接执行计划阶段 78，处理 `ReaderTabCollectionBindingController` 的 active tab provider 与 update-visible-page-window 动作混合注入。
+
+- 新增 `ReaderTabCollectionBindingContext`（`GetActiveTab`）与 `ReaderTabCollectionBindingActions`（`UpdateVisiblePageWindow`）。
+- `ReaderTabCollectionBindingController` 构造器从 `Func`/`Action` + 两个核心依赖收敛为 `VisiblePageWindowController`、`ReaderDocumentSurfaceController`、context、actions。
+- `MainWindow.PageSurfaceInitialization.cs` 更新 wiring，composition root 仍连接 `_activeTab` 与 `_pageLayoutWorkflowController`。
+- 保持行为不变：仅当目标 tab 为 active tab 时更新 visible page window；页面/缩略图/大纲/书签集合绑定不变。
+- 验证：已执行并通过 `dotnet build ... --no-restore`、`scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 85. 2026-06-13 执行记录：Open Document Session Actions 收敛（执行计划阶段 79）
+
+承接执行计划阶段 79，处理 `OpenDocumentSessionController` 的 apply-search-query 动作注入。
+
+- 新增 `OpenDocumentSessionActions`（`ApplySearchQuery`），保留 `ReaderZoomOptions` 为配置依赖。
+- `OpenDocumentSessionController` 构造器从 `ReaderZoomOptions` + `Action<string>` 收敛为 `ReaderZoomOptions` + actions。
+- `MainWindow.DocumentWorkflowFactories.cs` 更新 `CreateOpenDocumentSessionController` wiring。
+- 保持行为不变：初始化文档时仍清空 search query；reset 时仍按 `clearPath` 决定是否清空路径/标题；zoom、rotation、page index、selection、offset reset 行为不变。
+- 验证：已执行并通过 `dotnet build ... --no-restore`、`scripts\verify.ps1 -RunUiSmoke -NoRestore`、`git diff --check`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 86. 2026-06-13 执行记录：剩余 Handler/Factory 边界评估（执行计划阶段 80–84）
+
+承接执行计划阶段 80–84，对剩余命名目标做依赖边界扫描，按计划“收益不明显则仅记录评估、不强拆”的原则执行。
+
+- 阶段 80 `ReaderPageSurfaceFactory`：已于记录 75 收敛为 Context/Actions；`Create` 不再承担散列 delegate 装配，评估**无需再拆**为多 factory（再拆只增加间接层）。
+- 阶段 81 `ReaderCommandInputHandlerController`：依赖为 command bar / status bar / page-number / search-box / viewport 五个强类型 controller/view + 单个 `Action updateToolbarLayout`；`ReaderSidebarNavigationHandlerController` 为 sidebar view + 单个 `Func<object?,Task>`；`ReaderCommandBindingController` 已为 command 绑定专用。三者均为强类型依赖 + 至多一个委托，评估**保持现状**（强行为单委托建 record 收益为负）。XAML 仍无普通 `Click=`。
+- 阶段 82 overlay scrollbar（`ReaderOverlayScrollbarFactory`/`EventController`/`HandlerController`/`WorkflowController`）：已具备 context/surfaces/actions（记录 29/34 等），评估**不重复调整**。
+- 阶段 83 annotation（`ReaderAnnotationWorkflowController`/`ReaderAnnotationCommandController`/`ReaderClipboardController` 及工厂）：已于记录 39 与 MainWindow 工厂化批次收敛，评估**无剩余散列依赖**。
+- 阶段 84 `MainWindow` 剩余职责复盘：`MainWindow.xaml.cs` 约 108 行，构造函数为纯 `Create*`/`Initialize*` 顺序 + 窗口 shell 设置；运行态字段/服务字段已按领域分布于 composition state partial；无可清晰再迁移的 composition 状态，评估**职责边界已清晰**。
+- 验证：已执行并通过 `scripts\verify.ps1 -RunUiSmoke -NoRestore`；完整验证包含 451 个单元测试、892 页 export smoke、远程 HEAD=1/range GET=14 和 UI launch smoke。
+
+## 87. 2026-06-13 执行记录：最终完成判定（执行计划阶段 85 + §9）
+
+承接执行计划阶段 85 与 §9 最终完成判定，做文档同步与完成度审计。
+
+- 原方案核心阶段目标（阶段 0–13）均已落地并验证（记录 81），后续结构收敛阶段（执行计划 77–84）均已完成或有“评估后不执行”记录（记录 83–86）。
+- 顶部“当前执行进度/剩余”已审计：不再列出未处理的结构性阻塞项；剩余仅为开放式、行为中性的 XAML/命令流持续打磨，已明确标注为非阶段验收项。
+- `MainWindow.xaml.cs` 与 partials 职责边界清晰；主要业务流程已在 controller/workflow/service 中。
+- 层边界无反向依赖回归：`WinPDFium.Core`/`WinPDFium.Pdfium`/`WinPDFium.Application` 对 `Microsoft.UI.*` 引用计数均为 0。
+- 执行记录编号冲突已修复：并行写入的硬化/验收记录（原 56–61）已重编号为 77–82，全文记录 0–87 唯一且连续，交叉引用已同步。
+- 工作树无“已开始未完成”的阶段代码遗留（消化批次已提交）。
+- 最终完整验证：`scripts\verify.ps1 -RunUiSmoke -NoRestore` 通过——build 0 warning/0 error、451 单元测试、892 页 export smoke、远程 HEAD=1/range GET=14、UI launch smoke 启动并退出；`git diff --check` 无 whitespace error；`testhost`/`WinPDFium` 无残留进程。
+- 结论：`docs/large-app-refactor-plan.md` 与 `docs/large-app-refactor-execution-plan.md` 定义的范围均已完成并通过验收。

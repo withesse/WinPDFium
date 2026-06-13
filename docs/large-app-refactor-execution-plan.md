@@ -1,20 +1,18 @@
 # WinPDFium 大型 App 重构后续执行计划与验收标准
 
-## 1. 当前暂停点
+## 1. 完成状态（2026-06-13 收口）
 
-本执行计划承接 `docs/large-app-refactor-plan.md`。
+本执行计划承接 `docs/large-app-refactor-plan.md`，本文定义的阶段 77–85 已全部完成。
 
-截至当前暂停点：
+- 阶段 77（Deferred Chrome Update Actions 验收收口）：完成并验证，见原方案执行记录 83。
+- 阶段 78（Tab Collection Binding Context/Actions）：完成并验证，见记录 84。
+- 阶段 79（Open Document Session Actions）：完成并验证，见记录 85。
+- 阶段 80–84（剩余 Handler/Factory 边界评估）：按“收益不明显则仅记录评估、不强拆”原则完成评估，见记录 86。
+- 阶段 85（文档同步与完成度审计）+ §9 最终完成判定：完成，见记录 87。
 
-- 已完成并记录到原方案文档的阶段：0 到 76。
-- 第 77 阶段已开始但未完成验收：`ReaderDeferredChromeUpdateController` 已改为 actions record wiring，`MainWindow.PageSurfaceInitialization.cs` 已同步调整，但后续 build/verify 尚未完成；刚才的 build 被用户中断。
-- 当前目标不是继续扩大战线，而是先按本文恢复执行顺序完成第 77 阶段验收，再进入后续阶段。
+最终完整验证（`scripts\verify.ps1 -RunUiSmoke -NoRestore`）通过：build 0/0、451 单元测试、892 页 export smoke、远程 HEAD=1/range GET=14、UI launch smoke 启动并退出；`git diff --check` 无 whitespace error；无 `testhost`/`WinPDFium` 残留进程。
 
-恢复执行前必须先确认：
-
-- `ReaderDeferredChromeUpdateController.cs` 与 `MainWindow.PageSurfaceInitialization.cs` 的当前 diff 是否符合第 77 阶段目标。
-- 没有遗留 `dotnet` build/test、`testhost` 或 `WinPDFium` 进程影响验证。
-- 用户已允许继续执行构建、smoke 和测试。
+下文（第 2 节起）保留原执行计划的原则、标准流程、验收命令、阶段建议与回滚策略，作为后续若再扩展时的执行规范参考。
 
 ## 2. 执行原则
 

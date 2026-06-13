@@ -49,10 +49,12 @@ namespace WinPDFium
                     HookActiveSidebarScrollViewer: () => _overlayScrollbarWorkflowController!.HookActiveSidebarScrollViewer(),
                     UpdateSidebarOverlayScrollbar: () => _overlayScrollbarWorkflowController!.UpdateSidebarScrollbar()));
             _tabCollectionBindingController = new ReaderTabCollectionBindingController(
-                () => _activeTab,
                 _visiblePageWindowController,
                 _documentSurfaceController,
-                pageIndex => _pageLayoutWorkflowController!.UpdateVisiblePageWindow(pageIndex, force: true));
+                new ReaderTabCollectionBindingContext(
+                    GetActiveTab: () => _activeTab),
+                new ReaderTabCollectionBindingActions(
+                    UpdateVisiblePageWindow: pageIndex => _pageLayoutWorkflowController!.UpdateVisiblePageWindow(pageIndex, force: true)));
             _documentCanvasHandlerController = new ReaderDocumentCanvasHandlerController(
                 DocumentCanvas,
                 _documentScrollEventController,
