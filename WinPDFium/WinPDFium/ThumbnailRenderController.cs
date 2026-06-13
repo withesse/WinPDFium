@@ -45,6 +45,20 @@ internal sealed class ThumbnailRenderController
         PdfDocumentTabViewModel tab,
         PdfOpenPerformanceMonitor? performanceMonitor = null)
     {
+        StartAround(tab, tab.PageIndex, performanceMonitor);
+    }
+
+    /// <summary>
+    /// Renders thumbnails centered on <paramref name="centerPageIndex"/> (plus the first
+    /// batch). Used both on open/navigation (centered on the current page) and when the
+    /// thumbnail panel is scrolled (centered on the visible range), so scrolling the strip
+    /// fills in thumbnails for the pages the user is actually looking at.
+    /// </summary>
+    public void StartAround(
+        PdfDocumentTabViewModel tab,
+        int centerPageIndex,
+        PdfOpenPerformanceMonitor? performanceMonitor = null)
+    {
         PdfiumEngine? engine = tab.Engine;
         if (engine is null)
         {
@@ -55,7 +69,7 @@ internal sealed class ThumbnailRenderController
         _thumbnailCancellation = new CancellationTokenSource();
         CancellationToken token = _thumbnailCancellation.Token;
 
-        _ = RenderThumbnailsAsync(tab, engine, token, performanceMonitor);
+        _ = RenderThumbnailsAsync(tab, engine, centerPageIndex, token, performanceMonitor);
     }
 
     public void Cancel()
@@ -68,6 +82,7 @@ internal sealed class ThumbnailRenderController
     private async Task RenderThumbnailsAsync(
         PdfDocumentTabViewModel tab,
         PdfiumEngine engine,
+        int centerPageIndex,
         CancellationToken cancellationToken,
         PdfOpenPerformanceMonitor? performanceMonitor = null)
     {
@@ -80,7 +95,7 @@ internal sealed class ThumbnailRenderController
         try
         {
             int renderedCount = 0;
-            ThumbnailRenderPlan plan = _pageWorkPlanner.BuildThumbnailPlan(tab.PageIndex, pages.Count);
+            ThumbnailRenderPlan plan = _pageWorkPlanner.BuildThumbnailPlan(centerPageIndex, pages.Count);
             var progressTracker = new ThumbnailRenderProgressTracker(plan.FirstBatchSize, performanceMonitor);
             foreach (int pageIndex in plan.PageIndexes)
             {

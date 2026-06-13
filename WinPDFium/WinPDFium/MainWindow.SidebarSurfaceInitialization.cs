@@ -10,7 +10,14 @@ namespace WinPDFium
                 _sidebarStateService,
                 _refreshPlanController,
                 () => _overlayScrollbarWorkflowController!.HookActiveSidebarScrollViewer(),
-                () => _overlayScrollbarWorkflowController!.UpdateSidebarScrollbar());
+                () => _overlayScrollbarWorkflowController!.UpdateSidebarScrollbar(),
+                scrollViewer =>
+                {
+                    if (_sidebarTab == SidebarTabKeys.Thumbnails)
+                    {
+                        _thumbnailWorkflowController!.RenderVisible(scrollViewer);
+                    }
+                });
             _sidebarScrollViewerController = new ReaderSidebarScrollViewerController(
                 _sidebarSurfaceController,
                 _sidebarRefreshHandlerController.HandleScrollViewerViewChanged);

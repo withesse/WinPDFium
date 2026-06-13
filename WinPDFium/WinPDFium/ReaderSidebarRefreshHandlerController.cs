@@ -12,19 +12,22 @@ internal sealed class ReaderSidebarRefreshHandlerController
     private readonly ReaderRefreshPlanController _refreshPlanController;
     private readonly Action _hookActiveSidebarScrollViewer;
     private readonly Action _updateSidebarOverlayScrollbar;
+    private readonly Action<ScrollViewer>? _onActiveScrollSettled;
 
     public ReaderSidebarRefreshHandlerController(
         ReaderSidebarView sidebar,
         SidebarStateService sidebarStateService,
         ReaderRefreshPlanController refreshPlanController,
         Action hookActiveSidebarScrollViewer,
-        Action updateSidebarOverlayScrollbar)
+        Action updateSidebarOverlayScrollbar,
+        Action<ScrollViewer>? onActiveScrollSettled = null)
     {
         _sidebar = sidebar;
         _sidebarStateService = sidebarStateService;
         _refreshPlanController = refreshPlanController;
         _hookActiveSidebarScrollViewer = hookActiveSidebarScrollViewer;
         _updateSidebarOverlayScrollbar = updateSidebarOverlayScrollbar;
+        _onActiveScrollSettled = onActiveScrollSettled;
     }
 
     public void Register()
@@ -37,6 +40,10 @@ internal sealed class ReaderSidebarRefreshHandlerController
     public void HandleScrollViewerViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
         _updateSidebarOverlayScrollbar();
+        if (!e.IsIntermediate && sender is ScrollViewer scrollViewer)
+        {
+            _onActiveScrollSettled?.Invoke(scrollViewer);
+        }
     }
 
     private void HandleListLoaded(object sender, RoutedEventArgs e)
