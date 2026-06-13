@@ -59,11 +59,14 @@ dotnet run --project .\WinPDFium\WinPDFium.ExportSmoke\WinPDFium.ExportSmoke.csp
 
 当前测试数量：`451` 个单元测试通过（含阶段 6 缩略图缓存清理 12 个、阶段 9 状态损坏隔离 3 个、阶段 13 打开错误文案 20 个、阶段 13 另存为错误文案 4 个新增用例）。阶段 0–13 的逐项验收复核（各阶段“验收标准”对照代码证据 + 绿色验证 checkpoint）见执行记录 60。`scripts/verify.ps1 -RunUiSmoke -NoRestore` 已通过 app build、unit test、`jls25.pdf` export smoke、remote range smoke 和 UI launch smoke；export smoke 通过文本抽取、搜索、文本选择、批注导出和重新打开，remote range smoke 通过 loopback HTTP HEAD、byte-range GET、远程 PDF 加载、文本抽取、搜索和文本选择，UI smoke 通过命令行 PDF 启动、主窗口句柄检测和关闭清理。
 
-仍未完成：
+阶段验收状态：计划的 13 个阶段（0–13）验收标准均已对照代码确认并通过验证（见执行记录 60、61）。上文部分早期条目仍标注“部分完成/部分准备”，那是写入当时的增量进度记录；各阶段**最终验收状态以执行记录 60 为准（全部完成）**。
 
-- `MainWindow.xaml.cs` 仍承担窗口构造顺序、公开打开入口和平台生命周期 hook；字段组合、运行态标志和 active tab 状态代理已迁入按领域拆分的 composition state partial，打印、页面交互、状态恢复、缩略图、主题/滚动条/搜索高亮/批注的具体编排已大量迁入 controller、workflow 或按领域拆分的 partial factory。
+剩余仅为开放式结构收敛（行为中性、无新增可测逻辑、无明确终点，**非阶段验收项**）：
+
+- `MainWindow.xaml.cs` 仅保留窗口构造顺序、公开打开入口和平台生命周期 hook；构造函数已完全工厂化（记录 61），字段组合、运行态标志和 active tab 状态代理已迁入按领域拆分的 composition state partial，打印、页面交互、状态恢复、缩略图、主题/滚动条/搜索高亮/批注的具体编排已大量迁入 controller、workflow 或按领域拆分的 partial factory。
 - `MainWindow.xaml` 已完成基础 brush、通用 chrome styles、新建标签页按钮样式、紧凑图标按钮样式、工具栏分隔线样式、滚动条 track/thumb 样式、标题栏按钮 UserControl、标题栏 UserControl、搜索栏 UserControl、命令栏 UserControl、侧栏 UserControl、文档画布 UserControl、状态栏缩放滑块 UserControl、状态栏 UserControl、无事件处理器 DataTemplate 的 ResourceDictionary 拆分；`BookmarkLinkTemplate` 和 `DocumentTabTemplate` 已随模板命令化迁移并进一步拆到 `ReaderSidebarTemplates.xaml` 和 `ReaderTabTemplates.xaml`，页面/缩略图模板已拆到 `ReaderPageTemplates.xaml`，tab hover 视觉状态也不再由窗口后置代码维护；剩余高层事件主要集中在已拆分 UserControl 的内部事件转发和滚动条/输入事件注册。
 - 命令/MVVM 边界已建立基础设施并迁移 Open、SaveAs、Print、新建标签页、导航、缩放、适宽、适页、旋转、侧栏切换、侧栏 tab 切换、主题切换、更多菜单、工具切换、窗口标题栏按钮、文档 tab 激活/关闭、搜索导航/清除、书签添加/清空/删除和关闭当前文档命令；`MainWindow.xaml` 已无普通 `Click=` 声明，页码输入清洗/提交解析和列表导航决策已由 `PageNavigationService` 覆盖，侧栏列表点击事件和 loaded/size 刷新计划已由 `SidebarStateService` 规划，主题 palette、工具名常量、侧栏宽度配置、侧栏 tab key 常量、缩放上下限/默认值配置、窗口 frame 配置、侧栏 pivot 视觉 palette、toolbar/chrome 按钮视觉 palette 和文本选择高亮 palette 已迁入 Application 层，搜索启动状态、搜索输入触发状态、搜索结果显示上限和搜索框 focus 视觉状态已由 `SearchUiStateService`/`SearchUiOptions` 规划，Esc 瞬态清理顺序已由 `ReaderTransientStateService` 规划，可见页窗口重建和虚拟页 spacer 已由 `PageScrollGeometryPlanner` 规划，滚动条 overlay size 刷新计划、track 高度、最小 thumb 高度配置、track 点击跳转、滑块 hover/exit 视觉交互、滑块视觉状态和拖拽生命周期已由 `OverlayScrollbarPlanner`/`OverlayScrollbarOptions` 规划，sidebar/overlay 滚动条事件注册已迁入专用 handler controller，状态栏缩放滑块 pointer 生命周期和视觉应用已迁入 `StatusZoomSliderView` 并继续复用 `ReaderZoomSliderPlanner`，缩放文本重置状态已由 `ReaderZoomSliderPlanner` 规划，页面 pointer move/结束动作、页面批注启动计划、文本选择完成计划、文本选择查询结果计划、批注 release 更新动作、批注 gesture 结束计划和 cancel/capture-lost 共享路径已由 `PageInteractionPlanner` 与专用 handler/controller 规划，批注 kind 常量和 brush palette 已迁入 Application 层，手写批注启动计划已由 `AnnotationLayoutPlanner` 规划，标签页、批注、状态保存/恢复和书签清空等阅读器状态文案已由 `ReaderStatusTextService` 覆盖；剩余事件主要是少量 UserControl 高层事件和 XAML 组件拆分；剩余工作主要是继续收敛命令承载的业务流程和拆分 XAML 组件。
+- （可选硬化，非阻塞）工厂 partial 中其余 eager `field!` 参数目前都被更早的构造行满足、无缺陷（已由记录 61 的对抗式审查确认），可逐步改为 `() => field` 延迟 provider，使未来重排不会重新引入构造顺序空引用这类缺陷。
 - UI launch smoke 已补齐为可选本地验收；CI 已补齐 build/test/export/remote range smoke 基础 workflow；内存策略已支持配置化；远程 Range 已具备基础 timeout/retry/backoff/per-host limit、清晰错误文案策略和 loopback byte-range 集成 smoke。
 
 ## 1. 背景
