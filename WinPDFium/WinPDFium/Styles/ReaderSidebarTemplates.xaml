@@ -6,16 +6,43 @@
     <DataTemplate x:Key="SidebarLinkTemplate">
         <Border Margin="0,0,0,1"
                 Background="{Binding ItemBackground}"
-                CornerRadius="6">
-            <TextBlock Padding="{Binding Padding}"
-                       VerticalAlignment="Center"
-                       Foreground="{Binding ItemForeground}"
-                       FontSize="13"
-                       FontWeight="{Binding TitleFontWeight}"
-                       LineHeight="18"
-                       Text="{Binding Title}"
-                       TextWrapping="Wrap"
-                       TextTrimming="CharacterEllipsis" />
+                CornerRadius="6"
+                Visibility="{Binding RowVisibility}">
+            <Grid Padding="{Binding Padding}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0"
+                        Width="18"
+                        Height="18"
+                        MinWidth="0"
+                        MinHeight="0"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Command="{Binding ToggleExpandCommand}"
+                        Visibility="{Binding ToggleVisibility}">
+                    <FontIcon FontSize="9"
+                              Foreground="{StaticResource ReaderFaintBrush}"
+                              Glyph="{Binding ToggleGlyph}" />
+                </Button>
+                <FontIcon Grid.Column="1"
+                          VerticalAlignment="Center"
+                          FontSize="12"
+                          Foreground="{StaticResource ReaderFaintBrush}"
+                          Glyph="&#xE7C3;" />
+                <TextBlock Grid.Column="2"
+                           Margin="4,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="{Binding ItemForeground}"
+                           FontSize="13"
+                           FontWeight="{Binding TitleFontWeight}"
+                           Text="{Binding Title}"
+                           TextTrimming="CharacterEllipsis" />
+            </Grid>
         </Border>
     </DataTemplate>
 

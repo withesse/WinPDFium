@@ -65,17 +65,86 @@ internal sealed class ReaderSidebarContentController
         }
 
         IReadOnlyList<ReaderSidebarEntry> outlineItems = _outlineService.CreateOutlineItems(outline, tab.Pages.Count);
+        var nodes = new List<ReaderSidebarItem>();
+        var stack = new Stack<ReaderSidebarItem>();
         foreach (ReaderSidebarEntry entry in outlineItems)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var sidebarItem = new ReaderSidebarItem(entry.Title, entry.PageIndex, entry.Level, entry.Summary);
-            sidebarItem.SetTheme(_context.IsDarkTheme());
-            tab.OutlineItems.Add(sidebarItem);
+            var node = new ReaderSidebarItem(entry.Title, entry.PageIndex, entry.Level, entry.Summary)
+            {
+                IsExpanded = false
+            };
+            node.SetTheme(_context.IsDarkTheme());
+            node.ToggleExpandCommand = new RelayCommand(() => ToggleOutlineNode(tab, node));
+
+            while (stack.Count > 0 && stack.Peek().Level >= node.Level)
+            {
+                stack.Pop();
+            }
+
+            if (stack.Count > 0)
+            {
+                ReaderSidebarItem parent = stack.Peek();
+                node.Parent = parent;
+                parent.Children.Add(node);
+            }
+
+            stack.Push(node);
+            nodes.Add(node);
+            tab.OutlineItems.Add(node);
         }
+
+        ExpandPathToPage(nodes, tab.PageIndex);
+        RecomputeOutlineVisibility(tab);
 
         if (_context.IsActiveTab(tab))
         {
             _actions.UpdateSidebarChrome();
+        }
+    }
+
+    private void ToggleOutlineNode(PdfDocumentTabViewModel tab, ReaderSidebarItem node)
+    {
+        node.IsExpanded = !node.IsExpanded;
+        RecomputeOutlineVisibility(tab);
+    }
+
+    private static void RecomputeOutlineVisibility(PdfDocumentTabViewModel tab)
+    {
+        foreach (ReaderSidebarItem node in tab.OutlineItems)
+        {
+            node.RowVisible = AllAncestorsExpanded(node);
+        }
+    }
+
+    private static bool AllAncestorsExpanded(ReaderSidebarItem node)
+    {
+        for (ReaderSidebarItem? ancestor = node.Parent; ancestor is not null; ancestor = ancestor.Parent)
+        {
+            if (!ancestor.IsExpanded)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static void ExpandPathToPage(List<ReaderSidebarItem> nodes, int pageIndex)
+    {
+        ReaderSidebarItem? current = null;
+        foreach (ReaderSidebarItem node in nodes)
+        {
+            if (node.PageIndex <= pageIndex && (current is null || node.PageIndex >= current.PageIndex))
+            {
+                current = node;
+            }
+        }
+
+        current ??= nodes.Count > 0 ? nodes[0] : null;
+        for (ReaderSidebarItem? node = current; node is not null; node = node.Parent)
+        {
+            node.IsExpanded = true;
         }
     }
 

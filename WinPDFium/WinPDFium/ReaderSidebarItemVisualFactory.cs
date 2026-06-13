@@ -16,6 +16,11 @@ internal static class ReaderSidebarItemVisualFactory
         return level == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    public static object CreateVisibility(bool visible)
+    {
+        return visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     public static object CreateItemBackground(bool isActive, bool isDarkTheme)
     {
         return new SolidColorBrush(isActive
