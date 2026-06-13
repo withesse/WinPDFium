@@ -7,30 +7,15 @@
         <Border Margin="0,0,0,1"
                 Background="{Binding ItemBackground}"
                 CornerRadius="6">
-            <Grid Padding="{Binding Padding}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <FontIcon Width="16"
-                          Margin="0,0,4,0"
-                          VerticalAlignment="Center"
-                          Foreground="{StaticResource ReaderFaintBrush}"
-                          FontSize="12"
-                          Glyph="&#xE70D;"
-                          Visibility="{Binding OutlineChevronVisibility}" />
-                <TextBlock Grid.Column="1"
-                           Foreground="{Binding ItemForeground}"
-                           FontWeight="{Binding TitleFontWeight}"
-                           Text="{Binding Title}"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="2"
-                           Margin="12,0,0,0"
-                           Foreground="{Binding PageForeground}"
-                           FontSize="11"
-                           Text="{Binding PageLabel}" />
-            </Grid>
+            <TextBlock Padding="{Binding Padding}"
+                       VerticalAlignment="Center"
+                       Foreground="{Binding ItemForeground}"
+                       FontSize="13"
+                       FontWeight="{Binding TitleFontWeight}"
+                       LineHeight="18"
+                       Text="{Binding Title}"
+                       TextWrapping="Wrap"
+                       TextTrimming="CharacterEllipsis" />
         </Border>
     </DataTemplate>
 
