@@ -198,6 +198,24 @@ internal sealed class PdfPageViewModel : INotifyPropertyChanged, IPageNavigation
         }
     }
 
+    /// <summary>
+    /// Drops the full-resolution render for a page that has scrolled out of view and is no longer
+    /// backed by the bitmap cache, falling back to the (much smaller) thumbnail. This is what keeps
+    /// memory bounded while paging through a large document instead of retaining every rendered page.
+    /// </summary>
+    public void ReleaseOffscreenBitmap()
+    {
+        if (_bitmap is null && Tiles.Count == 0)
+        {
+            return;
+        }
+
+        Bitmap = null;
+        Tiles.Clear();
+        RenderQuality = PdfPageRenderQuality.None;
+        StatusText = "等待渲染";
+    }
+
     public void MarkRendered(WriteableBitmap bitmap, PdfPageRenderQuality quality = PdfPageRenderQuality.Full)
     {
         Bitmap = bitmap;

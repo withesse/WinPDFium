@@ -29,10 +29,15 @@ internal sealed class ReaderMemoryPressureController
             performanceMonitor?.Increment("memory_pressure_critical_count");
         }
 
+        int protectedRadius = _memoryPressurePolicy.GetProtectedPageRadius(snapshot.Level);
         tab.BitmapCache.TrimAroundPage(
             tab.PageIndex,
-            _memoryPressurePolicy.GetProtectedPageRadius(snapshot.Level),
+            protectedRadius,
             _memoryPressurePolicy.GetBitmapCacheTargetBytes(snapshot.Level));
+
+        // Drop full-resolution bitmaps the cache just evicted (and offscreen tiles) so paging
+        // through a large document stays bounded instead of retaining every rendered page.
+        _pageCollectionController.ReclaimOffscreenBitmaps(tab, protectedRadius);
 
         if (snapshot.Level != PdfMemoryPressureLevel.Normal)
         {

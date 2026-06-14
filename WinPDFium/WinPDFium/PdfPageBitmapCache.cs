@@ -11,6 +11,7 @@ internal sealed class PdfPageBitmapCache
 
     private readonly Dictionary<PdfPageBitmapCacheKey, LinkedListNode<Entry>> _items = new();
     private readonly LinkedList<Entry> _lru = new();
+    private readonly HashSet<WriteableBitmap> _bitmaps = new();
     private readonly long _maxBytes;
     private long _currentBytes;
 
@@ -45,7 +46,9 @@ internal sealed class PdfPageBitmapCache
         if (_items.TryGetValue(key, out LinkedListNode<Entry>? existing))
         {
             _currentBytes -= existing.Value.ByteSize;
+            _bitmaps.Remove(existing.Value.Bitmap);
             existing.Value = new Entry(key, bitmap, byteSize);
+            _bitmaps.Add(bitmap);
             _currentBytes += byteSize;
             _lru.Remove(existing);
             _lru.AddFirst(existing);
@@ -55,6 +58,7 @@ internal sealed class PdfPageBitmapCache
 
         var node = new LinkedListNode<Entry>(new Entry(key, bitmap, byteSize));
         _items[key] = node;
+        _bitmaps.Add(bitmap);
         _lru.AddFirst(node);
         _currentBytes += byteSize;
         Trim();
@@ -76,7 +80,19 @@ internal sealed class PdfPageBitmapCache
     {
         _items.Clear();
         _lru.Clear();
+        _bitmaps.Clear();
         _currentBytes = 0;
+    }
+
+    /// <summary>
+    /// Returns whether the cache still holds the given bitmap. Page view-models use this to
+    /// decide whether their rendered <see cref="WriteableBitmap"/> is still backed by the cache;
+    /// once it is evicted, an offscreen page can release its reference so the native pixel buffer
+    /// becomes collectable instead of lingering for the lifetime of the document.
+    /// </summary>
+    public bool ContainsBitmap(WriteableBitmap? bitmap)
+    {
+        return bitmap is not null && _bitmaps.Contains(bitmap);
     }
 
     private void Trim()
@@ -112,6 +128,7 @@ internal sealed class PdfPageBitmapCache
     {
         _lru.Remove(node);
         _items.Remove(node.Value.Key);
+        _bitmaps.Remove(node.Value.Bitmap);
         _currentBytes -= node.Value.ByteSize;
     }
 

@@ -115,6 +115,35 @@ internal sealed class ReaderPageCollectionController
         }
     }
 
+    /// <summary>
+    /// Releases full-resolution page bitmaps (and tiles) that have scrolled outside the retain
+    /// window and are no longer held by the bitmap cache. Without this, every page rendered while
+    /// scrolling keeps its WriteableBitmap alive on its view-model for the document's lifetime —
+    /// the cache's LRU eviction alone cannot reclaim them because the view-model still references
+    /// them. Pages whose bitmap is still cached keep it (the cache bounds that memory), so scrolling
+    /// back within the cached window stays instant.
+    /// </summary>
+    public void ReclaimOffscreenBitmaps(PdfDocumentTabViewModel tab, int retainRadius)
+    {
+        int radius = Math.Max(0, retainRadius);
+        foreach (PdfPageViewModel page in tab.Pages)
+        {
+            if (Math.Abs(page.PageIndex - tab.PageIndex) <= radius)
+            {
+                continue;
+            }
+
+            if (page.Bitmap is not null && !tab.BitmapCache.ContainsBitmap(page.Bitmap))
+            {
+                page.ReleaseOffscreenBitmap();
+            }
+            else if (page.Tiles.Count > 0)
+            {
+                page.Tiles.Clear();
+            }
+        }
+    }
+
     private static bool TryGetValidSizePair(
         PdfPageViewModel page,
         IReadOnlyDictionary<int, (double Width, double Height)> previousPageSizes,
