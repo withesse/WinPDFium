@@ -33,6 +33,10 @@ internal sealed class PdfDocumentTabViewModel : INotifyPropertyChanged, IDisposa
 
     public ObservableCollection<ReaderSidebarItem> OutlineItems { get; } = new();
 
+    // The outline entry the user last clicked; preferred for the active highlight when
+    // several entries share the current page (so we never highlight more than one).
+    public ReaderSidebarItem? SelectedOutlineItem { get; set; }
+
     public ObservableCollection<ReaderSidebarItem> BookmarkItems { get; } = new();
 
     public PdfPageBitmapCache BitmapCache { get; } = new();
@@ -212,6 +216,7 @@ internal sealed class PdfDocumentTabViewModel : INotifyPropertyChanged, IDisposa
         Pages.Clear();
         SearchHits.Clear();
         OutlineItems.Clear();
+        SelectedOutlineItem = null;
         BookmarkItems.Clear();
         BitmapCache.Clear();
         OnPropertyChanged(nameof(IsEmpty));

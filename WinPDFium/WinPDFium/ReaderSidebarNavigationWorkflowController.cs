@@ -27,9 +27,15 @@ internal sealed class ReaderSidebarNavigationWorkflowController
 
     public Task NavigateFromItemAsync(object? item)
     {
+        PdfDocumentTabViewModel tab = _context.GetActiveTab();
+        if (item is ReaderSidebarItem sidebarItem && tab.OutlineItems.Contains(sidebarItem))
+        {
+            tab.SelectedOutlineItem = sidebarItem;
+        }
+
         PageListNavigationResult result = _pageNavigationService.CreateItemNavigation(item);
         return result.ShouldNavigate
-            ? _providers.GetPageNavigationController()!.GoToPageAsync(_context.GetActiveTab(), result.PageIndex, scroll: true)
+            ? _providers.GetPageNavigationController()!.GoToPageAsync(tab, result.PageIndex, scroll: true)
             : Task.CompletedTask;
     }
 }

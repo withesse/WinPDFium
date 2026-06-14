@@ -44,6 +44,7 @@ namespace WinPDFium
         private ReaderSidebarNavigationHandlerController? _sidebarNavigationHandlerController;
         private ReaderSidebarScrollViewerController? _sidebarScrollViewerController;
         private ReaderSidebarRefreshHandlerController? _sidebarRefreshHandlerController;
+        private ReaderSidebarResizeController? _sidebarResizeController;
         private ReaderDocumentSurfaceController? _documentSurfaceController;
         private ReaderDocumentCanvasHandlerController? _documentCanvasHandlerController;
         private ReaderWindowFrameSurfaceController? _windowFrameSurfaceController;

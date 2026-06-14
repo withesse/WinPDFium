@@ -56,6 +56,15 @@
                                                Grid.Column="1"
                                                Background="#E6E7E9"
                                                DocumentScrollBackground="#E6E7E9" />
+
+            <controls:SidebarResizeGrip x:Name="SidebarResizeGrip"
+                                        Grid.Column="1"
+                                        Width="6"
+                                        Margin="-3,0,0,0"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Stretch"
+                                        Background="Transparent"
+                                        Visibility="{Binding Visibility, ElementName=Sidebar}" />
         </Grid>
 
             <controls:ReaderStatusBarView x:Name="StatusBar"

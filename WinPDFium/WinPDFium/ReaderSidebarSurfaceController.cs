@@ -80,12 +80,33 @@ internal sealed class ReaderSidebarSurfaceController
     public static void ApplyItemStates(
         IEnumerable<ReaderSidebarItem> items,
         int activePageIndex,
-        bool isDarkTheme)
+        bool isDarkTheme,
+        ReaderSidebarItem? preferred = null)
     {
+        // Highlight at most one entry: the user-selected one if it sits on the active
+        // page, otherwise the first entry on that page. Several outline entries can share
+        // a page, and we must not light them all up.
+        ReaderSidebarItem? highlight = null;
+        foreach (ReaderSidebarItem item in items)
+        {
+            if (item.PageIndex != activePageIndex)
+            {
+                continue;
+            }
+
+            if (ReferenceEquals(item, preferred))
+            {
+                highlight = item;
+                break;
+            }
+
+            highlight ??= item;
+        }
+
         foreach (ReaderSidebarItem item in items)
         {
             item.SetTheme(isDarkTheme);
-            item.IsActive = item.PageIndex == activePageIndex;
+            item.IsActive = ReferenceEquals(item, highlight);
         }
     }
 

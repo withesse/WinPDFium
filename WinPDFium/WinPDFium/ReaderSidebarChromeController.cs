@@ -57,7 +57,7 @@ internal sealed class ReaderSidebarChromeController
         PdfDocumentTabViewModel activeTab = _context.GetActiveTab();
         int activePageIndex = _context.GetActivePageIndex();
         bool isDarkTheme = _context.IsDarkTheme();
-        ReaderSidebarSurfaceController.ApplyItemStates(activeTab.OutlineItems, activePageIndex, isDarkTheme);
+        ReaderSidebarSurfaceController.ApplyItemStates(activeTab.OutlineItems, activePageIndex, isDarkTheme, activeTab.SelectedOutlineItem);
         ReaderSidebarSurfaceController.ApplyItemStates(activeTab.BookmarkItems, activePageIndex, isDarkTheme);
     }
 

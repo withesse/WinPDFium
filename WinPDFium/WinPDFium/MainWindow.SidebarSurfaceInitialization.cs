@@ -24,8 +24,10 @@ namespace WinPDFium
             _sidebarNavigationHandlerController = new ReaderSidebarNavigationHandlerController(
                 Sidebar,
                 _sidebarNavigationWorkflowController.NavigateFromItemAsync);
+            _sidebarResizeController = new ReaderSidebarResizeController(SidebarResizeGrip, SidebarColumn);
             _sidebarRefreshHandlerController.Register();
             _sidebarNavigationHandlerController.Register();
+            _sidebarResizeController.Register();
         }
     }
 }
