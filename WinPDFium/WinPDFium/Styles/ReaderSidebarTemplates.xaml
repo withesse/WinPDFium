@@ -11,7 +11,6 @@
             <Grid Padding="{Binding Padding}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="18" />
-                    <ColumnDefinition Width="18" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0"
@@ -29,12 +28,7 @@
                               Foreground="{StaticResource ReaderFaintBrush}"
                               Glyph="{Binding ToggleGlyph}" />
                 </Button>
-                <FontIcon Grid.Column="1"
-                          VerticalAlignment="Center"
-                          FontSize="12"
-                          Foreground="{StaticResource ReaderFaintBrush}"
-                          Glyph="&#xE7C3;" />
-                <TextBlock Grid.Column="2"
+                <TextBlock Grid.Column="1"
                            Margin="4,0,0,0"
                            VerticalAlignment="Center"
                            Foreground="{Binding ItemForeground}"
