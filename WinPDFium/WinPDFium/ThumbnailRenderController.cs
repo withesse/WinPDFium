@@ -41,13 +41,6 @@ internal sealed class ThumbnailRenderController
         _actions = actions;
     }
 
-    public void Start(
-        PdfDocumentTabViewModel tab,
-        PdfOpenPerformanceMonitor? performanceMonitor = null)
-    {
-        StartAround(tab, tab.PageIndex, performanceMonitor);
-    }
-
     /// <summary>
     /// Renders thumbnails centered on <paramref name="centerPageIndex"/> (plus the first
     /// batch). Used both on open/navigation (centered on the current page) and when the

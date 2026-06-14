@@ -34,7 +34,11 @@ namespace WinPDFium
                 _thumbnailRenderController,
                 _activeThumbnailController,
                 new ReaderThumbnailWorkflowContext(
-                    GetActiveTab: () => _activeTab));
+                    GetActiveTab: () => _activeTab,
+                    GetThumbnailScrollViewer: () =>
+                        _sidebarSurfaceController?.GetActiveScrollViewer(SidebarTabKeys.Thumbnails),
+                    IsThumbnailPanelActive: () => _sidebarOpen && _sidebarTab == SidebarTabKeys.Thumbnails,
+                    EnqueueOnUiThread: action => DispatcherQueue.TryEnqueue(() => action())));
         }
     }
 }

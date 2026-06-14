@@ -197,7 +197,8 @@ namespace WinPDFium
                     UpdateDocumentUi: () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
                     ScrollToPage: pageIndex => _pageScrollController!.ScrollToPage(pageIndex),
                     RenderPagesAroundAsync: pageIndex => _pageRenderWorkflowController!.RenderPagesAroundAsync(pageIndex),
-                    SaveDocumentState: tab => _documentStateWorkflowController!.Save(tab)));
+                    SaveDocumentState: tab => _documentStateWorkflowController!.Save(tab),
+                    SyncThumbnailPanel: () => _thumbnailWorkflowController!.StartRendering()));
         }
 
         private ReaderMemoryPressureController CreateMemoryPressureController()

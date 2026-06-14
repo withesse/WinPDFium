@@ -39,7 +39,12 @@ internal sealed class ReaderMemoryPressureController
         // through a large document stays bounded instead of retaining every rendered page.
         _pageCollectionController.ReclaimOffscreenBitmaps(tab, protectedRadius);
 
-        if (snapshot.Level != PdfMemoryPressureLevel.Normal)
+        // Thumbnails are tiny (~50 KB each, capped by page count) and ReclaimOffscreenBitmaps
+        // already reclaims the heavy page bitmaps every pass, so only discard far thumbnails
+        // under genuine (Critical) pressure. Clearing them at Elevated — which sustained
+        // scrolling routinely brushes against — would blank the thumbnail strip for no real
+        // memory saving.
+        if (snapshot.Level == PdfMemoryPressureLevel.Critical)
         {
             _pageCollectionController.ClearFarPageVisualCaches(
                 tab,

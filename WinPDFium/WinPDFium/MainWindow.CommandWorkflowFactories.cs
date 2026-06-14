@@ -58,6 +58,7 @@ namespace WinPDFium
                 ShowThumbnailsSidebarTab: () =>
                 {
                     _sidebarChromeController!.SetTab(SidebarTabKeys.Thumbnails, _isDarkTheme);
+                    _thumbnailWorkflowController!.ScrollActivePageToCenter();
                     return Task.CompletedTask;
                 },
                 ShowOutlineSidebarTab: () =>

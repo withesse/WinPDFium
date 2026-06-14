@@ -8,7 +8,8 @@ internal sealed record ReaderPageNavigationActions(
     Action UpdateDocumentUi,
     Action<int> ScrollToPage,
     Func<int, Task> RenderPagesAroundAsync,
-    Func<PdfDocumentTabViewModel, bool> SaveDocumentState);
+    Func<PdfDocumentTabViewModel, bool> SaveDocumentState,
+    Action SyncThumbnailPanel);
 
 internal sealed class ReaderPageNavigationController
 {
@@ -58,6 +59,11 @@ internal sealed class ReaderPageNavigationController
         int pageIndex = _pageNavigationService.ClampPageIndex(requestedPageIndex, tab.Pages.Count);
         _actions.SetPageIndex(pageIndex);
         _actions.UpdateDocumentUi();
+
+        // Explicit navigation (page box, first/last/prev/next, outline/bookmark jumps) scrolls
+        // the document programmatically, which the scroll handler deliberately ignores — so sync
+        // the thumbnail strip here to render around and follow the new page.
+        _actions.SyncThumbnailPanel();
 
         if (scroll)
         {
