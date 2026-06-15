@@ -105,8 +105,20 @@ public sealed class PdfDocumentStateStore : IDocumentStateStore
     public void Save(string filePath, PersistedDocumentState state)
     {
         string json = JsonSerializer.Serialize(state, JsonOptions);
-        File.WriteAllText(GetStatePath(filePath), json);
+        WriteAllTextAtomic(GetStatePath(filePath), json);
         SaveMetadataSidecar(filePath, CreateMetadata(state));
+    }
+
+    /// <summary>
+    /// Writes the sidecar by staging to a temp file in the same directory and atomically moving it
+    /// into place, so a crash or concurrent writer mid-write can never leave a half-written
+    /// (and thus unparseable) state file that would silently discard the user's position/bookmarks.
+    /// </summary>
+    private static void WriteAllTextAtomic(string path, string contents)
+    {
+        string tempPath = path + ".tmp";
+        File.WriteAllText(tempPath, contents);
+        File.Move(tempPath, path, overwrite: true);
     }
 
     /// <summary>
@@ -240,7 +252,7 @@ public sealed class PdfDocumentStateStore : IDocumentStateStore
             Bookmarks = new List<PersistedBookmark>(metadata.Bookmarks)
         };
         string json = JsonSerializer.Serialize(persistedMetadata, JsonOptions);
-        File.WriteAllText(GetMetadataPath(filePath), json);
+        WriteAllTextAtomic(GetMetadataPath(filePath), json);
     }
 
     private static int ReadJsonInt(JsonElement element, string propertyName, int fallback)

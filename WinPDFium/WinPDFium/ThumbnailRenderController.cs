@@ -139,14 +139,23 @@ internal sealed class ThumbnailRenderController
                     progressTracker.MarkProcessed();
                 }
 
-                if (!string.IsNullOrWhiteSpace(tab.FilePath))
+                if (!string.IsNullOrWhiteSpace(tab.FilePath) && _context.IsDocumentSessionAlive(tab, engine))
                 {
-                    await _thumbnailService.SaveAsync(
-                        tab.FilePath,
-                        page.PageIndex,
-                        rotationDegrees: 0,
-                        bitmap,
-                        cancellationToken);
+                    try
+                    {
+                        await _thumbnailService.SaveAsync(
+                            tab.FilePath,
+                            page.PageIndex,
+                            rotationDegrees: 0,
+                            bitmap,
+                            cancellationToken);
+                    }
+                    catch (Exception) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        // Persisting a thumbnail to disk is best-effort: a transient IO failure
+                        // (disk full, AV lock, access denied) must not abort the render loop or
+                        // surface as an unobserved task exception. The in-memory thumbnail is set.
+                    }
                 }
 
                 renderedCount++;
@@ -166,6 +175,11 @@ internal sealed class ThumbnailRenderController
         }
         catch (ObjectDisposedException)
         {
+        }
+        catch (Exception)
+        {
+            // Background thumbnail rendering is fire-and-forget; swallow any unexpected failure
+            // so it never escapes as an unobserved task exception (which would crash the process).
         }
     }
 }

@@ -206,7 +206,8 @@ namespace WinPDFium
                     CancelAllWork: () => _workCancellationController.CancelAll(),
                     SaveDocumentState: tab => _documentStateWorkflowController!.Save(tab)),
                 _pageRenderController,
-                _printSourceService);
+                _printSourceService,
+                _memoryPressureController);
         }
 
         private ReaderPrintController CreateReaderPrintController()

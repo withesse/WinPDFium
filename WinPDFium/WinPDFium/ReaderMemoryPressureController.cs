@@ -6,7 +6,7 @@ using WinPDFium.Pdf;
 
 namespace WinPDFium;
 
-internal sealed class ReaderMemoryPressureController
+internal sealed class ReaderMemoryPressureController : IDisposable
 {
     // Each rendered page produces a multi-MB pixel byte[] on the large-object heap. During a
     // sustained scroll these are discarded faster than the runtime decommits the LOH, so
@@ -21,6 +21,7 @@ internal sealed class ReaderMemoryPressureController
     private readonly Func<PdfDocumentTabViewModel, (int First, int Last)?> _getThumbnailVisibleRange;
     private readonly DispatcherQueueTimer? _idleReclaimTimer;
     private int _reclaimInProgress;
+    private bool _disposed;
 
     public ReaderMemoryPressureController(
         PdfMemoryPressurePolicy memoryPressurePolicy,
@@ -84,9 +85,16 @@ internal sealed class ReaderMemoryPressureController
         return snapshot;
     }
 
+    public void Dispose()
+    {
+        // Stop the idle-reclaim timer so it cannot fire a GC during window/tab teardown.
+        _disposed = true;
+        _idleReclaimTimer?.Stop();
+    }
+
     private void ScheduleIdleReclaim()
     {
-        if (_idleReclaimTimer is null)
+        if (_disposed || _idleReclaimTimer is null)
         {
             return;
         }

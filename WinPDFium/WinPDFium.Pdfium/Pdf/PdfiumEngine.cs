@@ -351,7 +351,7 @@ public sealed class PdfiumEngine : IPdfEngine
                 cancellationToken.ThrowIfCancellationRequested();
                 var items = new List<PdfOutlineItem>();
                 IntPtr first = PdfiumNative.FPDFBookmark_GetFirstChild(_document.Handle, IntPtr.Zero);
-                AppendBookmarks(items, first, level: 0, cancellationToken);
+                AppendBookmarks(items, first, level: 0, new HashSet<IntPtr>(), cancellationToken);
                 return (IReadOnlyList<PdfOutlineItem>)items;
             }
             finally
@@ -756,8 +756,11 @@ public sealed class PdfiumEngine : IPdfEngine
             return string.Empty;
         }
 
+        // FPDFText_GetText writes `count` glyphs plus a terminating NUL, so the buffer needs
+        // count + 1 slots. Request `length` glyphs into a length + 1 buffer (matching ReadText);
+        // passing length + 1 here previously wrote length + 2 chars and overran the array by one.
         char[] buffer = new char[length + 1];
-        int copied = PdfiumNative.FPDFText_GetText(textPage, startIndex, length + 1, buffer);
+        int copied = PdfiumNative.FPDFText_GetText(textPage, startIndex, length, buffer);
         if (copied <= 0)
         {
             return string.Empty;
@@ -802,16 +805,28 @@ public sealed class PdfiumEngine : IPdfEngine
         return rects;
     }
 
+    // A malformed/hostile PDF can contain a cyclic outline (a bookmark whose child or sibling
+    // points back to an ancestor). Without these guards the recursion never terminates and the
+    // process dies with an uncatchable StackOverflow during background outline loading.
+    private const int MaxOutlineDepth = 128;
+    private const int MaxOutlineNodes = 50_000;
+
     private void AppendBookmarks(
         List<PdfOutlineItem> items,
         IntPtr bookmark,
         int level,
+        HashSet<IntPtr> visited,
         CancellationToken cancellationToken)
     {
         IntPtr current = bookmark;
         while (current != IntPtr.Zero)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (level > MaxOutlineDepth || items.Count >= MaxOutlineNodes || !visited.Add(current))
+            {
+                return;
+            }
 
             string title = GetBookmarkTitle(current);
             int pageIndex = GetBookmarkPageIndex(current);
@@ -823,7 +838,7 @@ public sealed class PdfiumEngine : IPdfEngine
             IntPtr child = PdfiumNative.FPDFBookmark_GetFirstChild(_document.Handle, current);
             if (child != IntPtr.Zero)
             {
-                AppendBookmarks(items, child, level + 1, cancellationToken);
+                AppendBookmarks(items, child, level + 1, visited, cancellationToken);
             }
 
             current = PdfiumNative.FPDFBookmark_GetNextSibling(_document.Handle, current);

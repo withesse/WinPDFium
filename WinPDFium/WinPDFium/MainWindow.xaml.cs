@@ -66,7 +66,6 @@ namespace WinPDFium
             _documentPageSizeController = CreateDocumentPageSizeController();
             _pageLayoutWorkflowController = CreatePageLayoutWorkflowController();
             _pageScrollController = CreatePageScrollController();
-            _tabScrollPositionController = CreateTabScrollPositionController();
             _documentScrollEventController = CreateDocumentScrollEventController();
             _pageRenderController = CreatePageRenderController();
             _pageRenderWorkflowController = CreatePageRenderWorkflowController();

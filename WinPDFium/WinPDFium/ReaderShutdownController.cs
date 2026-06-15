@@ -19,17 +19,20 @@ internal sealed class ReaderShutdownController
     private readonly ReaderShutdownActions _actions;
     private readonly PageRenderController _pageRenderController;
     private readonly PrintSourceService _printSourceService;
+    private readonly ReaderMemoryPressureController _memoryPressureController;
 
     public ReaderShutdownController(
         ReaderShutdownProviders providers,
         ReaderShutdownActions actions,
         PageRenderController pageRenderController,
-        PrintSourceService printSourceService)
+        PrintSourceService printSourceService,
+        ReaderMemoryPressureController memoryPressureController)
     {
         _providers = providers;
         _actions = actions;
         _pageRenderController = pageRenderController;
         _printSourceService = printSourceService;
+        _memoryPressureController = memoryPressureController;
     }
 
     public void Close(IEnumerable<PdfDocumentTabViewModel> tabs)
@@ -49,6 +52,7 @@ internal sealed class ReaderShutdownController
         }
 
         _pageRenderController.Dispose();
+        _memoryPressureController.Dispose();
         _printSourceService.DeleteTemporaryFiles();
     }
 }
