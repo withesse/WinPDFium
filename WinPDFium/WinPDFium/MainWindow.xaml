@@ -24,10 +24,10 @@
               Height="860"
               Background="{Binding Background, ElementName=RootGrid}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="40" />
-            <RowDefinition Height="48" />
+            <RowDefinition x:Name="TitleBarRow" Height="40" />
+            <RowDefinition x:Name="CommandBarRow" Height="48" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="30" />
+            <RowDefinition x:Name="StatusBarRow" Height="30" />
         </Grid.RowDefinitions>
 
         <controls:ReaderTitleBarView x:Name="TitleBar"

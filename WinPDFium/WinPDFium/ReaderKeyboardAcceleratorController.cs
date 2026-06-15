@@ -35,6 +35,7 @@ internal sealed class ReaderKeyboardAcceleratorController
         Add(VirtualKey.PageDown, VirtualKeyModifiers.None, actions.NextPage);
         Add(VirtualKey.Home, VirtualKeyModifiers.Control, actions.FirstPage);
         Add(VirtualKey.End, VirtualKeyModifiers.Control, actions.LastPage);
+        Add(VirtualKey.F11, VirtualKeyModifiers.None, actions.ToggleFullscreen);
         Add(VirtualKey.Escape, VirtualKeyModifiers.None, actions.ClearTransientState);
     }
 
@@ -72,4 +73,5 @@ internal sealed record ReaderKeyboardAcceleratorActions(
     Action NextPage,
     Action FirstPage,
     Action LastPage,
+    Action ToggleFullscreen,
     Action ClearTransientState);

@@ -130,7 +130,17 @@ namespace WinPDFium
                 NextPage: () => ExecuteReaderCommand(commands => commands.NextPageCommand),
                 FirstPage: () => _ = _pageNavigationController!.GoToPageAsync(_activeTab, 0, scroll: true),
                 LastPage: () => _ = _pageNavigationController!.GoToPageAsync(_activeTab, _pages.Count - 1, scroll: true),
-                ClearTransientState: _keyboardCommandWorkflowController.ClearTransientState);
+                ToggleFullscreen: ToggleFullscreen,
+                ClearTransientState: () =>
+                {
+                    if (_isFullscreen)
+                    {
+                        SetFullscreen(false);
+                        return;
+                    }
+
+                    _keyboardCommandWorkflowController.ClearTransientState();
+                });
         }
 
         private void ExecuteReaderCommand(Func<ReaderCommands, AsyncRelayCommand> getCommand)
