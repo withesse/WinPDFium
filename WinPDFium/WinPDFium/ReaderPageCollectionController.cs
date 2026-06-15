@@ -101,12 +101,25 @@ internal sealed class ReaderPageCollectionController
         }
     }
 
-    public void ClearFarPageVisualCaches(PdfDocumentTabViewModel tab, int retainRadius)
+    public void ClearFarPageVisualCaches(
+        PdfDocumentTabViewModel tab,
+        int retainRadius,
+        (int First, int Last)? protectedVisibleRange = null)
     {
         int radius = Math.Max(0, retainRadius);
         foreach (PdfPageViewModel page in tab.Pages)
         {
             if (Math.Abs(page.PageIndex - tab.PageIndex) <= radius)
+            {
+                continue;
+            }
+
+            // Keep the thumbnails the user is actually looking at: when the strip has been
+            // scrolled away from the current page, its visible range sits outside the retain
+            // radius, and clearing it would blank exactly what's on screen.
+            if (protectedVisibleRange is { } range &&
+                page.PageIndex >= range.First &&
+                page.PageIndex <= range.Last)
             {
                 continue;
             }

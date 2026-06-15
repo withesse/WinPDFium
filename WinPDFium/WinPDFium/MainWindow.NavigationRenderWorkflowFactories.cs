@@ -1,3 +1,6 @@
+using System;
+using Microsoft.UI.Xaml.Controls;
+
 namespace WinPDFium
 {
     public sealed partial class MainWindow
@@ -205,7 +208,42 @@ namespace WinPDFium
         {
             return new ReaderMemoryPressureController(
                 _memoryPressurePolicy,
-                _pageCollectionController);
+                _pageCollectionController,
+                GetThumbnailVisiblePageRange,
+                DispatcherQueue);
+        }
+
+        // The pages currently shown in the thumbnail strip, so memory-pressure trimming can keep
+        // them rendered while discarding the rest. Null unless the Thumbnails tab is open and its
+        // scroll viewer has been measured; uses the cached scroll viewer (no visual-tree walk).
+        private (int First, int Last)? GetThumbnailVisiblePageRange(PdfDocumentTabViewModel tab)
+        {
+            if (!_sidebarOpen || _sidebarTab != SidebarTabKeys.Thumbnails)
+            {
+                return null;
+            }
+
+            int pageCount = tab.Pages.Count;
+            if (pageCount == 0)
+            {
+                return null;
+            }
+
+            ScrollViewer? scrollViewer = _sidebarScrollViewerController?.ActiveScrollViewer;
+            if (scrollViewer is null || scrollViewer.ExtentHeight <= 0 || scrollViewer.ViewportHeight <= 0)
+            {
+                return null;
+            }
+
+            double itemHeight = scrollViewer.ExtentHeight / pageCount;
+            if (itemHeight <= 0)
+            {
+                return null;
+            }
+
+            int first = (int)Math.Floor(scrollViewer.VerticalOffset / itemHeight);
+            int last = (int)Math.Ceiling((scrollViewer.VerticalOffset + scrollViewer.ViewportHeight) / itemHeight);
+            return (Math.Clamp(first, 0, pageCount - 1), Math.Clamp(last, 0, pageCount - 1));
         }
 
         private ReaderViewportCommandController CreateViewportCommandController()
