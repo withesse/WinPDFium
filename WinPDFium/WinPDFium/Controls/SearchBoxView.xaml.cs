@@ -64,6 +64,20 @@ public sealed partial class SearchBoxView : UserControl
             typeof(SearchBoxView),
             new PropertyMetadata(Visibility.Collapsed));
 
+    public static readonly DependencyProperty MatchCaseProperty =
+        DependencyProperty.Register(
+            nameof(MatchCase),
+            typeof(bool),
+            typeof(SearchBoxView),
+            new PropertyMetadata(false));
+
+    public static readonly DependencyProperty MatchWholeWordProperty =
+        DependencyProperty.Register(
+            nameof(MatchWholeWord),
+            typeof(bool),
+            typeof(SearchBoxView),
+            new PropertyMetadata(false));
+
     public static readonly DependencyProperty PreviousCommandProperty =
         RegisterCommand(nameof(PreviousCommand));
 
@@ -79,6 +93,8 @@ public sealed partial class SearchBoxView : UserControl
     }
 
     public event TextChangedEventHandler? QueryTextChanged;
+
+    public event RoutedEventHandler? MatchOptionsChanged;
 
     public event RoutedEventHandler? QueryGotFocus;
 
@@ -132,6 +148,18 @@ public sealed partial class SearchBoxView : UserControl
         set => SetValue(ClearButtonVisibilityProperty, value);
     }
 
+    public bool MatchCase
+    {
+        get => (bool)GetValue(MatchCaseProperty);
+        set => SetValue(MatchCaseProperty, value);
+    }
+
+    public bool MatchWholeWord
+    {
+        get => (bool)GetValue(MatchWholeWordProperty);
+        set => SetValue(MatchWholeWordProperty, value);
+    }
+
     public ICommand? PreviousCommand
     {
         get => (ICommand?)GetValue(PreviousCommandProperty);
@@ -172,6 +200,11 @@ public sealed partial class SearchBoxView : UserControl
     private void QueryBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         QueryTextChanged?.Invoke(this, e);
+    }
+
+    private void MatchOption_Click(object sender, RoutedEventArgs e)
+    {
+        MatchOptionsChanged?.Invoke(this, e);
     }
 
     private void QueryBox_GotFocus(object sender, RoutedEventArgs e)

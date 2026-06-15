@@ -185,7 +185,7 @@ public sealed class PdfiumEngine : IPdfEngine
                 pageIndex,
                 needle,
                 MaxSearchResults - results.Count,
-                cancellationToken);
+                cancellationToken: cancellationToken);
             foreach (PdfSearchResult result in pageResults)
             {
                 results.Add(result);
@@ -771,7 +771,9 @@ public sealed class PdfiumEngine : IPdfEngine
         int pageIndex,
         string needle,
         int maxResults,
-        CancellationToken cancellationToken)
+        bool matchCase = false,
+        bool matchWholeWord = false,
+        CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -809,7 +811,10 @@ public sealed class PdfiumEngine : IPdfEngine
                     try
                     {
                         var results = new List<PdfSearchResult>();
-                        IntPtr searchHandle = PdfiumNative.FPDFText_FindStart(textPage, needle, flags: 0, start_index: 0);
+                        uint searchFlags =
+                            (matchCase ? PdfiumNative.FPDF_MATCHCASE : 0u) |
+                            (matchWholeWord ? PdfiumNative.FPDF_MATCHWHOLEWORD : 0u);
+                        IntPtr searchHandle = PdfiumNative.FPDFText_FindStart(textPage, needle, searchFlags, start_index: 0);
                         if (searchHandle == IntPtr.Zero)
                         {
                             return results;

@@ -12,7 +12,8 @@ namespace WinPDFium
                 _pageWorkPlanner,
                 new SearchSessionContext(
                     IsActiveTab: _sessionStateController.IsActiveTab,
-                    IsSearchSessionAlive: _sessionStateController.IsSearchSessionAlive),
+                    IsSearchSessionAlive: _sessionStateController.IsSearchSessionAlive,
+                    GetMatchOptions: () => _searchMatchOptions),
                 new SearchSessionActions(
                     UpdateSearchStatus: () => _searchWorkflowController!.UpdateStatus(),
                     UpdateSearchHighlightOverlays: () => _searchWorkflowController!.UpdateHighlights(),

@@ -13,7 +13,7 @@ public sealed class ToolbarLayoutPlanner
             ShowOpenButtonLabel: !compact,
             ShowFitWidthButton: !compact,
             ShowToolGroup: !hideToolGroup,
-            SearchBoxWidth: compact ? 150 : dense ? 180 : 212);
+            SearchBoxWidth: compact ? 188 : dense ? 224 : 256);
     }
 }
 

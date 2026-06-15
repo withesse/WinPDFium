@@ -16,7 +16,9 @@ public sealed class SearchService
         int maxResults,
         PdfPageWorkPlanner pageWorkPlanner,
         Func<IReadOnlyList<PdfSearchResult>, Task<bool>> onPageResultsAsync,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool matchCase = false,
+        bool matchWholeWord = false)
     {
         await Task.Delay(250, cancellationToken);
 
@@ -35,6 +37,8 @@ public sealed class SearchService
                 pageIndex,
                 needle,
                 remaining,
+                matchCase,
+                matchWholeWord,
                 cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 

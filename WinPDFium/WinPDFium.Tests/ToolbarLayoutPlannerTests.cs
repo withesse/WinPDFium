@@ -5,11 +5,11 @@ namespace WinPDFium.Tests;
 public sealed class ToolbarLayoutPlannerTests
 {
     [Theory]
-    [InlineData(0, true, true, true, 212)]
-    [InlineData(1079, false, false, false, 150)]
-    [InlineData(1090, true, true, false, 180)]
-    [InlineData(1120, true, true, true, 180)]
-    [InlineData(1180, true, true, true, 212)]
+    [InlineData(0, true, true, true, 256)]
+    [InlineData(1079, false, false, false, 188)]
+    [InlineData(1090, true, true, false, 224)]
+    [InlineData(1120, true, true, true, 224)]
+    [InlineData(1180, true, true, true, 256)]
     public void CreateLayout_ReturnsExpectedBreakpoints(
         double width,
         bool showOpenLabel,

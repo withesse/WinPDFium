@@ -56,6 +56,8 @@ public interface IPdfEngine : IDisposable
         int pageIndex,
         string keyword,
         int maxResults,
+        bool matchCase = false,
+        bool matchWholeWord = false,
         CancellationToken cancellationToken = default);
 
     Task<PdfTextSelectionResult> GetTextSelectionAsync(

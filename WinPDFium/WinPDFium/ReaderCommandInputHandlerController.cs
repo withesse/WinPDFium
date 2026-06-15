@@ -15,6 +15,7 @@ internal sealed class ReaderCommandInputHandlerController
     private readonly ReaderSearchBoxController _searchBoxController;
     private readonly ReaderViewportInteractionController _viewportInteractionController;
     private readonly Action _updateToolbarLayout;
+    private readonly Func<bool, bool, System.Threading.Tasks.Task> _onSearchMatchOptionsChanged;
 
     public ReaderCommandInputHandlerController(
         ReaderCommandBarView commandBar,
@@ -22,7 +23,8 @@ internal sealed class ReaderCommandInputHandlerController
         ReaderPageNumberInputController pageNumberInputController,
         ReaderSearchBoxController searchBoxController,
         ReaderViewportInteractionController viewportInteractionController,
-        Action updateToolbarLayout)
+        Action updateToolbarLayout,
+        Func<bool, bool, System.Threading.Tasks.Task> onSearchMatchOptionsChanged)
     {
         _commandBar = commandBar;
         _statusBar = statusBar;
@@ -30,6 +32,7 @@ internal sealed class ReaderCommandInputHandlerController
         _searchBoxController = searchBoxController;
         _viewportInteractionController = viewportInteractionController;
         _updateToolbarLayout = updateToolbarLayout;
+        _onSearchMatchOptionsChanged = onSearchMatchOptionsChanged;
     }
 
     public void Register()
@@ -39,6 +42,7 @@ internal sealed class ReaderCommandInputHandlerController
         _commandBar.PageNumberBox.LostFocus += HandlePageNumberLostFocus;
         _commandBar.PageNumberBox.TextChanged += HandlePageNumberTextChanged;
         _commandBar.SearchBox.QueryTextChanged += HandleSearchQueryTextChanged;
+        _commandBar.SearchBox.MatchOptionsChanged += HandleSearchMatchOptionsChanged;
         _commandBar.SearchBox.QueryGotFocus += HandleSearchQueryGotFocus;
         _commandBar.SearchBox.QueryLostFocus += HandleSearchQueryLostFocus;
         _commandBar.ZoomText.Tapped += HandleZoomTextTapped;
@@ -68,6 +72,11 @@ internal sealed class ReaderCommandInputHandlerController
     private async void HandleSearchQueryTextChanged(object sender, TextChangedEventArgs e)
     {
         await _searchBoxController.HandleQueryTextChangedAsync();
+    }
+
+    private async void HandleSearchMatchOptionsChanged(object sender, RoutedEventArgs e)
+    {
+        await _onSearchMatchOptionsChanged(_commandBar.SearchBox.MatchCase, _commandBar.SearchBox.MatchWholeWord);
     }
 
     private void HandleSearchQueryGotFocus(object sender, RoutedEventArgs e)

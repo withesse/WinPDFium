@@ -9,7 +9,8 @@ namespace WinPDFium;
 
 internal sealed record SearchSessionContext(
     Func<PdfDocumentTabViewModel, bool> IsActiveTab,
-    Func<PdfDocumentTabViewModel, PdfiumEngine, string, bool> IsSearchSessionAlive);
+    Func<PdfDocumentTabViewModel, PdfiumEngine, string, bool> IsSearchSessionAlive,
+    Func<SearchMatchOptions> GetMatchOptions);
 
 internal sealed record SearchSessionActions(
     Action UpdateSearchStatus,
@@ -127,7 +128,9 @@ internal sealed class SearchSessionController
 
                 return true;
             },
-                cancellation.Token);
+                cancellation.Token,
+                _context.GetMatchOptions().MatchCase,
+                _context.GetMatchOptions().MatchWholeWord);
 
             if (_context.IsActiveTab(tab))
             {

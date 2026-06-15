@@ -36,7 +36,13 @@ namespace WinPDFium
                 _pageNumberInputController,
                 _searchBoxController,
                 _readerViewportInteractionController,
-                () => _chromeWorkflowController!.UpdateToolbarLayout());
+                () => _chromeWorkflowController!.UpdateToolbarLayout(),
+                async (matchCase, matchWholeWord) =>
+                {
+                    _searchMatchOptions.MatchCase = matchCase;
+                    _searchMatchOptions.MatchWholeWord = matchWholeWord;
+                    await _searchWorkflowController!.RunSearchAsync(CommandBar.SearchBox.QueryText);
+                });
             _commandInputHandlerController.Register();
         }
 
