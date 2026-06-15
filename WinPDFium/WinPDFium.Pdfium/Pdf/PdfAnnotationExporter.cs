@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -204,9 +205,17 @@ public static class PdfAnnotationExporter
                         }
 
                         int length = checked((int)size);
-                        byte[] buffer = new byte[length];
-                        Marshal.Copy(data, buffer, 0, length);
-                        stream.Write(buffer, 0, buffer.Length);
+                        byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
+                        try
+                        {
+                            Marshal.Copy(data, buffer, 0, length);
+                            stream.Write(buffer, 0, length);
+                        }
+                        finally
+                        {
+                            ArrayPool<byte>.Shared.Return(buffer);
+                        }
+
                         return 1;
                     }
                     catch
