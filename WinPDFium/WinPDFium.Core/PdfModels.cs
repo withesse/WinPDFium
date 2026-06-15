@@ -39,6 +39,14 @@ public sealed record PdfTextRect(
     double Right,
     double Bottom);
 
+/// <summary>A resolved link under a tapped point: either an internal page jump or an external URI.</summary>
+public sealed record PdfLinkTarget(int? PageIndex, string? Uri)
+{
+    public bool IsInternal => PageIndex.HasValue;
+
+    public bool IsUri => !string.IsNullOrWhiteSpace(Uri);
+}
+
 public sealed record PdfTextSelectionResult(
     string Text,
     IReadOnlyList<PdfTextRect> Rects);

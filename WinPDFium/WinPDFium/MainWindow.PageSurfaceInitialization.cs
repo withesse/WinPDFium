@@ -26,6 +26,7 @@ namespace WinPDFium
                         _zoom,
                         _rotationDegrees,
                         _isDarkTheme),
+                    TryFollowLinkAsync: TryFollowLinkAsync,
                     UpdateCommandState: () => _chromeWorkflowController!.UpdateCommandState(),
                     ShowErrorAsync: (title, message) => _readerDialogController!.ShowErrorAsync(title, message)));
             _pageSurfaceController = surfaces.PageSurface;

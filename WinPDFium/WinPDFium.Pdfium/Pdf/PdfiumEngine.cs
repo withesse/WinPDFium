@@ -396,6 +396,105 @@ public sealed class PdfiumEngine : IPdfEngine
         }, cancellationToken);
     }
 
+    public Task<PdfLinkTarget?> GetLinkAtPointAsync(
+        int pageIndex,
+        double pdfX,
+        double pdfY,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (pageIndex < 0 || pageIndex >= PageCount)
+        {
+            return Task.FromResult<PdfLinkTarget?>(null);
+        }
+
+        return Task.Run<PdfLinkTarget?>(async () =>
+        {
+            await PdfiumRuntime.Gate.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                IntPtr page = PdfiumNative.FPDF_LoadPage(_document.Handle, pageIndex);
+                if (page == IntPtr.Zero)
+                {
+                    return null;
+                }
+
+                try
+                {
+                    IntPtr link = PdfiumNative.FPDFLink_GetLinkAtPoint(page, pdfX, pdfY);
+                    if (link == IntPtr.Zero)
+                    {
+                        return null;
+                    }
+
+                    // Direct destination (GoTo within this document).
+                    int destPage = ResolveDestinationPage(PdfiumNative.FPDFLink_GetDest(_document.Handle, link));
+                    if (destPage >= 0)
+                    {
+                        return new PdfLinkTarget(destPage, null);
+                    }
+
+                    IntPtr action = PdfiumNative.FPDFLink_GetAction(link);
+                    if (action == IntPtr.Zero)
+                    {
+                        return null;
+                    }
+
+                    uint actionType = PdfiumNative.FPDFAction_GetType(action);
+                    if (actionType == PdfiumNative.PDFACTION_GOTO)
+                    {
+                        int actionPage = ResolveDestinationPage(PdfiumNative.FPDFAction_GetDest(_document.Handle, action));
+                        return actionPage >= 0 ? new PdfLinkTarget(actionPage, null) : null;
+                    }
+
+                    if (actionType == PdfiumNative.PDFACTION_URI)
+                    {
+                        string uri = GetActionUri(action);
+                        return string.IsNullOrWhiteSpace(uri) ? null : new PdfLinkTarget(null, uri);
+                    }
+
+                    return null;
+                }
+                finally
+                {
+                    PdfiumNative.FPDF_ClosePage(page);
+                }
+            }
+            finally
+            {
+                PdfiumRuntime.Gate.Release();
+            }
+        }, cancellationToken);
+    }
+
+    private int ResolveDestinationPage(IntPtr dest)
+    {
+        return dest == IntPtr.Zero
+            ? -1
+            : PdfiumNative.FPDFDest_GetDestPageIndex(_document.Handle, dest);
+    }
+
+    private string GetActionUri(IntPtr action)
+    {
+        uint byteCount = PdfiumNative.FPDFAction_GetURIPath(_document.Handle, action, null, 0);
+        if (byteCount <= 1)
+        {
+            return string.Empty;
+        }
+
+        byte[] buffer = new byte[byteCount];
+        uint copied = PdfiumNative.FPDFAction_GetURIPath(_document.Handle, action, buffer, byteCount);
+        int length = (int)Math.Min(copied, (uint)buffer.Length);
+        if (length > 0 && buffer[length - 1] == 0)
+        {
+            length--;
+        }
+
+        return length <= 0 ? string.Empty : Encoding.ASCII.GetString(buffer, 0, length);
+    }
+
     private string GetMetaText(string tag)
     {
         uint byteCount = PdfiumNative.FPDF_GetMetaText(_document.Handle, tag, null, 0);

@@ -12,7 +12,8 @@ internal sealed record ReaderPageSurfaceEventActions(
     Action<string> SetStatusToolText,
     Func<PdfDocumentTabViewModel, bool> SaveDocumentState,
     Func<PdfPageViewModel, Windows.Foundation.Point, Task> AddCommentAnnotationAsync,
-    Func<PdfPageViewModel, Windows.Foundation.Point, Windows.Foundation.Point, Task> CompleteTextSelectionAsync);
+    Func<PdfPageViewModel, Windows.Foundation.Point, Windows.Foundation.Point, Task> CompleteTextSelectionAsync,
+    Func<int, double, double, Task<bool>> TryFollowLinkAsync);
 
 internal sealed class ReaderPageSurfaceEventController
 {
@@ -35,14 +36,27 @@ internal sealed class ReaderPageSurfaceEventController
 
     public async Task HandleTappedAsync(object sender, TappedRoutedEventArgs e)
     {
-        ReaderPageTapResult result = _pageInteractionController.GetTapResult(e, sender, _context.GetActiveTool());
-        if (!result.Handled || result.Page is null)
+        string? activeTool = _context.GetActiveTool();
+        ReaderPageTapResult result = _pageInteractionController.GetTapResult(e, sender, activeTool);
+        if (result.Handled && result.Page is not null)
         {
+            await _actions.AddCommentAnnotationAsync(result.Page, result.Point);
+            e.Handled = true;
             return;
         }
 
-        await _actions.AddCommentAnnotationAsync(result.Page, result.Point);
-        e.Handled = true;
+        // In reading mode (no annotation tool), a tap on a hyperlink follows it.
+        if (activeTool is null)
+        {
+            ReaderPageLinkProbe? probe = _pageInteractionController.GetLinkProbe(
+                e,
+                sender,
+                _context.GetActiveTab().RotationDegrees);
+            if (probe is { } hit && await _actions.TryFollowLinkAsync(hit.PageIndex, hit.PdfX, hit.PdfY))
+            {
+                e.Handled = true;
+            }
+        }
     }
 
     public void HandlePointerPressed(object sender, PointerRoutedEventArgs e)

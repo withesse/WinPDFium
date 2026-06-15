@@ -20,6 +20,7 @@ internal sealed record ReaderPageSurfaceFactoryActions(
     Func<PdfDocumentTabViewModel, bool> SaveDocumentState,
     Func<PdfPageViewModel, Windows.Foundation.Point, Task> AddCommentAnnotationAsync,
     Func<PdfPageViewModel, Windows.Foundation.Point, Windows.Foundation.Point, Task> CompleteTextSelectionAsync,
+    Func<int, double, double, Task<bool>> TryFollowLinkAsync,
     Action UpdateCommandState,
     Func<string, string, Task> ShowErrorAsync);
 
@@ -51,7 +52,8 @@ internal static class ReaderPageSurfaceFactory
                 SetStatusToolText: actions.SetStatusToolText,
                 SaveDocumentState: actions.SaveDocumentState,
                 AddCommentAnnotationAsync: actions.AddCommentAnnotationAsync,
-                CompleteTextSelectionAsync: actions.CompleteTextSelectionAsync));
+                CompleteTextSelectionAsync: actions.CompleteTextSelectionAsync,
+                TryFollowLinkAsync: actions.TryFollowLinkAsync));
 
         return new ReaderPageSurfaces(
             pageSurface,

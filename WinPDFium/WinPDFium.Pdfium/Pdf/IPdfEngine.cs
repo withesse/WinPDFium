@@ -38,6 +38,12 @@ public interface IPdfEngine : IDisposable
     Task<PdfDocumentInfo> GetDocumentInfoAsync(
         CancellationToken cancellationToken = default);
 
+    Task<PdfLinkTarget?> GetLinkAtPointAsync(
+        int pageIndex,
+        double pdfX,
+        double pdfY,
+        CancellationToken cancellationToken = default);
+
     Task<string> ExtractTextAsync(
         int pageIndex,
         CancellationToken cancellationToken = default);

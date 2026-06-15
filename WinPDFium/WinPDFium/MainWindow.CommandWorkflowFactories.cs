@@ -189,6 +189,44 @@ namespace WinPDFium
                 CloseCurrentDocument: () => _readerCommands?.CloseCurrentDocumentCommand.ExecuteAsync() ?? Task.CompletedTask);
         }
 
+        private async Task<bool> TryFollowLinkAsync(int pageIndex, double pdfX, double pdfY)
+        {
+            PdfDocumentTabViewModel tab = _activeTab;
+            WinPDFium.Pdf.PdfiumEngine? engine = tab.Engine;
+            if (engine is null)
+            {
+                return false;
+            }
+
+            WinPDFium.Core.PdfLinkTarget? target;
+            try
+            {
+                target = await engine.GetLinkAtPointAsync(pageIndex, pdfX, pdfY);
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
+
+            if (target is null)
+            {
+                return false;
+            }
+
+            if (target.IsInternal && _pageNavigationController is not null)
+            {
+                await _pageNavigationController.GoToPageAsync(tab, target.PageIndex!.Value, scroll: true);
+                return true;
+            }
+
+            if (target.IsUri && _readerDialogController is not null)
+            {
+                return await _readerDialogController.ConfirmAndOpenUriAsync(target.Uri!);
+            }
+
+            return false;
+        }
+
         private async Task SetPageColorModeAsync(PageColorMode mode)
         {
             if (_pageColorMode == mode)

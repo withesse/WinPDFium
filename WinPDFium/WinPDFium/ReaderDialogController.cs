@@ -30,4 +30,9 @@ internal sealed class ReaderDialogController
     {
         return _dialogService.ShowDocumentPropertiesAsync(_rootGrid.XamlRoot, info, filePath, fileSizeBytes);
     }
+
+    public Task<bool> ConfirmAndOpenUriAsync(string uri)
+    {
+        return _dialogService.ConfirmAndOpenUriAsync(_rootGrid.XamlRoot, uri);
+    }
 }

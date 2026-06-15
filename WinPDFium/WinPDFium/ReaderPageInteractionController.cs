@@ -12,6 +12,11 @@ internal readonly record struct ReaderPageTapResult(
     PdfPageViewModel? Page,
     Point Point);
 
+internal readonly record struct ReaderPageLinkProbe(
+    int PageIndex,
+    double PdfX,
+    double PdfY);
+
 internal readonly record struct ReaderPageAnnotationCompletionResult(bool Finalized);
 
 internal readonly record struct ReaderPageGestureCancelResult(
@@ -335,6 +340,22 @@ internal sealed class ReaderPageInteractionController
         out PdfPageViewModel page)
     {
         return _surfaceController.TryGetPageSurface(e.OriginalSource, sender, out element, out page);
+    }
+
+    /// <summary>
+    /// Resolves a tap to the page and its PDF-space coordinates so a link under the point can be
+    /// looked up. Returns null when the tap isn't on a page surface.
+    /// </summary>
+    public ReaderPageLinkProbe? GetLinkProbe(TappedRoutedEventArgs e, object sender, int rotationDegrees)
+    {
+        if (!_surfaceController.TryGetPageSurface(e.OriginalSource, sender, out FrameworkElement element, out PdfPageViewModel page))
+        {
+            return null;
+        }
+
+        Point displayPoint = ClampPagePoint(page, _surfaceController.GetTappedPointOnPage(e, element));
+        PdfExportPoint pdf = MapDisplayPointToPdf(page, displayPoint, rotationDegrees);
+        return new ReaderPageLinkProbe(page.PageIndex, pdf.X, pdf.Y);
     }
 
     public Point ClampPagePoint(PdfPageViewModel page, Point point)

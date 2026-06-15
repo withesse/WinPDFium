@@ -145,6 +145,44 @@ internal sealed class DialogService
         return raw;
     }
 
+    /// <summary>
+    /// A link target embedded in a PDF is untrusted content, so never open it silently: show the
+    /// full URL and require explicit confirmation. Only http/https/mailto are offered. Returns true
+    /// when the tap was consumed (a recognized link was presented), regardless of the user's choice.
+    /// </summary>
+    public async Task<bool> ConfirmAndOpenUriAsync(XamlRoot? xamlRoot, string uri)
+    {
+        if (!Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) ||
+            (parsed.Scheme != Uri.UriSchemeHttp &&
+             parsed.Scheme != Uri.UriSchemeHttps &&
+             parsed.Scheme != Uri.UriSchemeMailto))
+        {
+            return false;
+        }
+
+        var dialog = new ContentDialog
+        {
+            Title = "打开链接",
+            Content = new TextBlock
+            {
+                Text = uri,
+                TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = true,
+            },
+            PrimaryButtonText = "打开",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = xamlRoot,
+        };
+
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        {
+            await Windows.System.Launcher.LaunchUriAsync(parsed);
+        }
+
+        return true;
+    }
+
     public async Task ShowErrorAsync(XamlRoot? xamlRoot, string title, string message)
     {
         var dialog = new ContentDialog
