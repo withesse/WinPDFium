@@ -362,6 +362,68 @@ public sealed class PdfiumEngine : IPdfEngine
         }, cancellationToken);
     }
 
+    public Task<PdfDocumentInfo> GetDocumentInfoAsync(CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        return Task.Run(async () =>
+        {
+            await PdfiumRuntime.Gate.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                uint permissions = PdfiumNative.FPDF_GetDocPermissions(_document.Handle);
+                return new PdfDocumentInfo(
+                    Title: GetMetaText("Title"),
+                    Author: GetMetaText("Author"),
+                    Subject: GetMetaText("Subject"),
+                    Keywords: GetMetaText("Keywords"),
+                    Creator: GetMetaText("Creator"),
+                    Producer: GetMetaText("Producer"),
+                    CreationDate: GetMetaText("CreationDate"),
+                    ModifiedDate: GetMetaText("ModDate"),
+                    PdfVersion: GetFileVersionLabel(),
+                    PageCount: PageCount,
+                    // An unencrypted document reports all bits set (0xFFFFFFFF); the printing bit is
+                    // bit 3 (value 4) and the copy/extract bit is bit 5 (value 16), 1-based per spec.
+                    AllowsPrinting: (permissions & 0b100) != 0,
+                    AllowsCopying: (permissions & 0b10000) != 0);
+            }
+            finally
+            {
+                PdfiumRuntime.Gate.Release();
+            }
+        }, cancellationToken);
+    }
+
+    private string GetMetaText(string tag)
+    {
+        uint byteCount = PdfiumNative.FPDF_GetMetaText(_document.Handle, tag, null, 0);
+        if (byteCount <= 2)
+        {
+            return string.Empty;
+        }
+
+        int charCount = checked((int)(byteCount / 2));
+        char[] buffer = new char[charCount];
+        uint copiedBytes = PdfiumNative.FPDF_GetMetaText(_document.Handle, tag, buffer, byteCount);
+        int length = (int)(copiedBytes / 2);
+        if (length > 0 && length <= buffer.Length && buffer[length - 1] == '\0')
+        {
+            length--;
+        }
+
+        return length <= 0 ? string.Empty : new string(buffer, 0, Math.Min(length, buffer.Length));
+    }
+
+    private string GetFileVersionLabel()
+    {
+        // FPDF_GetFileVersion yields e.g. 14 -> "1.4", 17 -> "1.7", 20 -> "2.0".
+        return PdfiumNative.FPDF_GetFileVersion(_document.Handle, out int version) && version > 0
+            ? $"{version / 10}.{version % 10}"
+            : string.Empty;
+    }
+
     public void Dispose()
     {
         if (_disposed)

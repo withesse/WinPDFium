@@ -171,7 +171,47 @@ namespace WinPDFium
                 ClearAllAnnotations: () => _annotationWorkflowController!.ClearAllAnnotations(),
                 AddBookmark: () => _readerCommands?.AddBookmarkCommand.ExecuteAsync() ?? Task.CompletedTask,
                 ClearBookmarks: () => _readerCommands?.ClearBookmarksCommand.ExecuteAsync() ?? Task.CompletedTask,
+                ShowDocumentProperties: ShowDocumentPropertiesAsync,
                 CloseCurrentDocument: () => _readerCommands?.CloseCurrentDocumentCommand.ExecuteAsync() ?? Task.CompletedTask);
+        }
+
+        private async Task ShowDocumentPropertiesAsync()
+        {
+            PdfDocumentTabViewModel tab = _activeTab;
+            WinPDFium.Pdf.PdfiumEngine? engine = tab.Engine;
+            if (engine is null || _readerDialogController is null)
+            {
+                return;
+            }
+
+            try
+            {
+                WinPDFium.Core.PdfDocumentInfo info = await engine.GetDocumentInfoAsync();
+                long? size = TryGetFileSizeBytes(tab.FilePath);
+                await _readerDialogController.ShowDocumentPropertiesAsync(info, tab.FilePath, size);
+            }
+            catch (System.Exception ex)
+            {
+                await _readerDialogController.ShowErrorAsync("无法读取文档属性", ex.Message);
+            }
+        }
+
+        private static long? TryGetFileSizeBytes(string? filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                return null;
+            }
+
+            try
+            {
+                var info = new System.IO.FileInfo(filePath);
+                return info.Exists ? info.Length : null;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private ReaderTabCommandWorkflowController CreateTabCommandWorkflowController()

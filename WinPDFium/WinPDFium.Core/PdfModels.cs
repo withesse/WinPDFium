@@ -13,6 +13,20 @@ public sealed record PdfOutlineItem(
     int PageIndex,
     int Level);
 
+public sealed record PdfDocumentInfo(
+    string Title,
+    string Author,
+    string Subject,
+    string Keywords,
+    string Creator,
+    string Producer,
+    string CreationDate,
+    string ModifiedDate,
+    string PdfVersion,
+    int PageCount,
+    bool AllowsPrinting,
+    bool AllowsCopying);
+
 public sealed record PdfSearchResult(
     int PageIndex,
     int StartIndex,

@@ -17,6 +17,14 @@ internal static class PdfiumNative
     public const int FPDFANNOT_COLORTYPE_Color = 0;
     public const uint FPDF_NO_INCREMENTAL = 1 << 1;
 
+    // FPDFText_FindStart match flags.
+    public const uint FPDF_MATCHCASE = 0x00000001;
+    public const uint FPDF_MATCHWHOLEWORD = 0x00000002;
+
+    // FPDFAction_GetType action kinds.
+    public const uint PDFACTION_GOTO = 1;
+    public const uint PDFACTION_URI = 3;
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate int FpdfWriteBlockDelegate(IntPtr self, IntPtr data, uint size);
 
@@ -300,4 +308,41 @@ internal static class PdfiumNative
         IntPtr document,
         ref FpdfFileWrite fileWrite,
         uint flags);
+
+    // Document metadata. tag is one of: Title, Author, Subject, Keywords, Creator, Producer,
+    // CreationDate, ModDate. Writes UTF-16LE into buffer, returns the byte count incl the NUL.
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+    public static extern uint FPDF_GetMetaText(
+        IntPtr document,
+        [MarshalAs(UnmanagedType.LPStr)] string tag,
+        [Out, MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.U2)] char[]? buffer,
+        uint buflen);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool FPDF_GetFileVersion(IntPtr document, out int fileVersion);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint FPDF_GetDocPermissions(IntPtr document);
+
+    // Link navigation.
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr FPDFLink_GetLinkAtPoint(IntPtr page, double x, double y);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr FPDFLink_GetDest(IntPtr document, IntPtr link);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr FPDFLink_GetAction(IntPtr link);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint FPDFAction_GetType(IntPtr action);
+
+    // Writes the URI (7-bit ASCII byte string) into buffer, returns byte count incl the NUL.
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint FPDFAction_GetURIPath(
+        IntPtr document,
+        IntPtr action,
+        [Out] byte[]? buffer,
+        uint buflen);
 }

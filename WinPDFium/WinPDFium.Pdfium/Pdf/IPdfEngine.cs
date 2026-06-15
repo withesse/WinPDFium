@@ -35,6 +35,9 @@ public interface IPdfEngine : IDisposable
     Task<IReadOnlyList<PdfOutlineItem>> GetOutlineAsync(
         CancellationToken cancellationToken = default);
 
+    Task<PdfDocumentInfo> GetDocumentInfoAsync(
+        CancellationToken cancellationToken = default);
+
     Task<string> ExtractTextAsync(
         int pageIndex,
         CancellationToken cancellationToken = default);

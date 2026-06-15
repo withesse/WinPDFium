@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml.Controls;
+using WinPDFium.Core;
 using WinPDFium.Platform;
 
 namespace WinPDFium;
@@ -23,5 +24,10 @@ internal sealed class ReaderDialogController
     public Task<string?> ShowCommentInputAsync()
     {
         return _dialogService.ShowCommentInputAsync(_rootGrid.XamlRoot);
+    }
+
+    public Task ShowDocumentPropertiesAsync(PdfDocumentInfo info, string? filePath, long? fileSizeBytes)
+    {
+        return _dialogService.ShowDocumentPropertiesAsync(_rootGrid.XamlRoot, info, filePath, fileSizeBytes);
     }
 }

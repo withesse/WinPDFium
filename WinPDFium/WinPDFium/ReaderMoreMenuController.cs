@@ -19,6 +19,7 @@ internal sealed record ReaderMoreMenuActions(
     Action ClearAllAnnotations,
     Func<Task> AddBookmark,
     Func<Task> ClearBookmarks,
+    Func<Task> ShowDocumentProperties,
     Func<Task> CloseCurrentDocument);
 
 internal sealed class ReaderMoreMenuController
@@ -96,6 +97,7 @@ internal sealed class ReaderMoreMenuController
         flyout.Items.Add(CreateMenuItem(menuState.AddBookmarkText, actions.AddBookmark, menuState.CanAddBookmark));
         flyout.Items.Add(CreateMenuItem("清空书签", actions.ClearBookmarks, menuState.CanClearBookmarks));
         flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(CreateMenuItem("文档属性", actions.ShowDocumentProperties, menuState.CanUseDocumentCommands));
         flyout.Items.Add(CreateMenuItem("关闭当前文档", actions.CloseCurrentDocument, menuState.CanCloseCurrentDocument));
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(new MenuFlyoutItem { Text = menuState.PageStatusText, IsEnabled = false });
