@@ -163,7 +163,8 @@ namespace WinPDFium
                     GetViewportHeight: () => _scrollSurfaceController?.GetViewportHeight() ?? 0,
                     GetPageDisplayHeights: _visiblePageWindowController.GetPageDisplayHeights),
                 new PageRenderActions(
-                    ApplyMemoryPressurePolicy: (tab, performanceMonitor) => _memoryPressureController.Apply(tab, performanceMonitor)));
+                    ApplyMemoryPressurePolicy: (tab, performanceMonitor) => _memoryPressureController.Apply(tab, performanceMonitor),
+                    GetColorMode: () => _pageColorMode));
         }
 
         private ReaderPageRenderWorkflowController CreatePageRenderWorkflowController()

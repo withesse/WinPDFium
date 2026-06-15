@@ -76,6 +76,15 @@ internal sealed class ReaderViewportCommandController
         return previousPageSizes;
     }
 
+    /// <summary>
+    /// Drops rendered page bitmaps (and the cache) so the next render pass regenerates them — used
+    /// when a render-affecting display setting (e.g. page color mode) changes without altering layout.
+    /// </summary>
+    public void InvalidateRenderedPages(PdfDocumentTabViewModel tab)
+    {
+        _pageCollectionController.ClearRenderedPages(tab, clearCache: true);
+    }
+
     public bool ApplyZoom(
         PdfDocumentTabViewModel tab,
         double requestedZoom,

@@ -19,7 +19,8 @@ internal sealed record PageRenderViewportContext(
     Func<double[]> GetPageDisplayHeights);
 
 internal sealed record PageRenderActions(
-    Func<PdfDocumentTabViewModel, PdfOpenPerformanceMonitor?, PdfMemoryPressureSnapshot> ApplyMemoryPressurePolicy);
+    Func<PdfDocumentTabViewModel, PdfOpenPerformanceMonitor?, PdfMemoryPressureSnapshot> ApplyMemoryPressurePolicy,
+    Func<PageColorMode> GetColorMode);
 
 internal sealed class PageRenderController : IDisposable
 {
@@ -264,7 +265,7 @@ internal sealed class PageRenderController : IDisposable
         cancellationToken.ThrowIfCancellationRequested();
         if (_sessionContext.IsDocumentSessionAlive(tab, engine))
         {
-            WriteableBitmap previewBitmap = await PdfBitmapFactory.CreateAsync(preview.Pixels, cancellationToken);
+            WriteableBitmap previewBitmap = await PdfBitmapFactory.CreateAsync(preview.Pixels, _actions.GetColorMode(), cancellationToken);
             page.MarkRendered(previewBitmap, PdfPageRenderQuality.Preview);
         }
     }
@@ -293,7 +294,7 @@ internal sealed class PageRenderController : IDisposable
         cancellationToken.ThrowIfCancellationRequested();
         if (_sessionContext.IsDocumentSessionAlive(tab, engine))
         {
-            WriteableBitmap bitmap = await PdfBitmapFactory.CreateAsync(result.Pixels, cancellationToken);
+            WriteableBitmap bitmap = await PdfBitmapFactory.CreateAsync(result.Pixels, _actions.GetColorMode(), cancellationToken);
             tab.BitmapCache.Set(cacheKey, bitmap, result.PixelWidth, result.PixelHeight);
             _actions.ApplyMemoryPressurePolicy(tab, performanceMonitor);
             page.MarkRendered(bitmap);
@@ -352,7 +353,7 @@ internal sealed class PageRenderController : IDisposable
                 return;
             }
 
-            WriteableBitmap bitmap = await PdfBitmapFactory.CreateAsync(result.Pixels, cancellationToken);
+            WriteableBitmap bitmap = await PdfBitmapFactory.CreateAsync(result.Pixels, _actions.GetColorMode(), cancellationToken);
             page.AddTile(
                 bitmap,
                 result.TileX,

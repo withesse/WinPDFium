@@ -101,6 +101,32 @@ namespace WinPDFium
         public async Task OpenDocumentAsync(string filePath)
         {
             await _openDocumentWorkflowController.OpenAsync(filePath);
+            RecordRecentFile(filePath);
+        }
+
+        private void RecordRecentFile(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                return;
+            }
+
+            string displayName;
+            try
+            {
+                displayName = System.IO.Path.GetFileName(filePath);
+            }
+            catch
+            {
+                displayName = filePath;
+            }
+
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                displayName = filePath;
+            }
+
+            _recentFilesStore.Record(filePath, displayName, System.DateTime.UtcNow.Ticks);
         }
 
     }

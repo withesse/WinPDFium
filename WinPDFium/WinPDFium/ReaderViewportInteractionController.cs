@@ -108,6 +108,22 @@ internal sealed class ReaderViewportInteractionController
         await RefreshAfterViewportChangeAsync(tab);
     }
 
+    /// <summary>
+    /// Re-renders the current pages after a render-affecting display setting changed (e.g. page
+    /// color mode), preserving layout/scroll position.
+    /// </summary>
+    public async Task RerenderCurrentAsync()
+    {
+        PdfDocumentTabViewModel tab = _getActiveTab();
+        if (tab.Engine is null)
+        {
+            return;
+        }
+
+        _viewportCommandController.InvalidateRenderedPages(tab);
+        await RefreshAfterViewportChangeAsync(tab);
+    }
+
     public async Task SetZoomAsync(double requestedZoom)
     {
         PdfDocumentTabViewModel tab = _getActiveTab();

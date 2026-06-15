@@ -132,7 +132,8 @@ internal sealed class ThumbnailRenderController
                     0.16,
                     rotationDegrees: 0,
                     cancellationToken: cancellationToken);
-                var bitmap = await PdfBitmapFactory.CreateAsync(result.Pixels, cancellationToken);
+                // Thumbnails always render in normal colors, even when the page view is inverted.
+                var bitmap = await PdfBitmapFactory.CreateAsync(result.Pixels, cancellationToken: cancellationToken);
                 if (_context.IsDocumentSessionAlive(tab, engine))
                 {
                     page.Thumbnail = bitmap;

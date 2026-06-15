@@ -159,6 +159,8 @@ namespace WinPDFium
             return new ReaderMoreMenuActions(
                 CreateNewTab: _tabCommandWorkflowController.CreateEmptyTab,
                 Open: () => _readerCommands?.OpenCommand.ExecuteAsync() ?? Task.CompletedTask,
+                GetRecentFiles: () => _recentFilesStore.Load(),
+                OpenRecent: OpenDocumentAsync,
                 ResetZoom: () => _readerViewportInteractionController!.SetZoomAsync(_zoomOptions.DefaultZoom),
                 FitWidth: () => _readerViewportInteractionController!.FitWidthAsync(),
                 FitPage: () => _readerViewportInteractionController!.FitPageAsync(),
@@ -171,8 +173,24 @@ namespace WinPDFium
                 ClearAllAnnotations: () => _annotationWorkflowController!.ClearAllAnnotations(),
                 AddBookmark: () => _readerCommands?.AddBookmarkCommand.ExecuteAsync() ?? Task.CompletedTask,
                 ClearBookmarks: () => _readerCommands?.ClearBookmarksCommand.ExecuteAsync() ?? Task.CompletedTask,
+                GetColorMode: () => _pageColorMode,
+                SetColorMode: SetPageColorModeAsync,
                 ShowDocumentProperties: ShowDocumentPropertiesAsync,
                 CloseCurrentDocument: () => _readerCommands?.CloseCurrentDocumentCommand.ExecuteAsync() ?? Task.CompletedTask);
+        }
+
+        private async Task SetPageColorModeAsync(PageColorMode mode)
+        {
+            if (_pageColorMode == mode)
+            {
+                return;
+            }
+
+            _pageColorMode = mode;
+            if (_readerViewportInteractionController is not null)
+            {
+                await _readerViewportInteractionController.RerenderCurrentAsync();
+            }
         }
 
         private async Task ShowDocumentPropertiesAsync()

@@ -19,6 +19,7 @@ namespace WinPDFium
         private readonly ReaderPrintOptions _printOptions = ReaderPrintOptions.Default;
         private readonly PdfPageWorkPlanner _pageWorkPlanner = new();
         private readonly IDocumentStateStore _documentStateStore = new PdfDocumentStateStore();
+        private readonly RecentFilesStore _recentFilesStore = new();
         private readonly PdfMemoryPressurePolicy _memoryPressurePolicy = new();
         private readonly ThumbnailRenderDelayPolicy _thumbnailRenderDelayPolicy = new();
         private readonly DocumentOpenService _documentOpenService = new();

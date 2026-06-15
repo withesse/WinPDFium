@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Controls;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace WinPDFium;
@@ -7,6 +8,8 @@ namespace WinPDFium;
 internal sealed record ReaderMoreMenuActions(
     Action CreateNewTab,
     Func<Task> Open,
+    Func<IReadOnlyList<RecentFileEntry>> GetRecentFiles,
+    Func<string, Task> OpenRecent,
     Func<Task> ResetZoom,
     Func<Task> FitWidth,
     Func<Task> FitPage,
@@ -19,6 +22,8 @@ internal sealed record ReaderMoreMenuActions(
     Action ClearAllAnnotations,
     Func<Task> AddBookmark,
     Func<Task> ClearBookmarks,
+    Func<PageColorMode> GetColorMode,
+    Func<PageColorMode, Task> SetColorMode,
     Func<Task> ShowDocumentProperties,
     Func<Task> CloseCurrentDocument);
 
@@ -78,11 +83,13 @@ internal sealed class ReaderMoreMenuController
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(CreateMenuItem("新建标签页", actions.CreateNewTab));
         flyout.Items.Add(CreateMenuItem("打开 PDF", actions.Open));
+        flyout.Items.Add(CreateRecentFilesMenu(actions));
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(CreateMenuItem("重置缩放", actions.ResetZoom, menuState.CanUseDocumentCommands));
         flyout.Items.Add(CreateMenuItem("适合宽度", actions.FitWidth, menuState.CanUseDocumentCommands));
         flyout.Items.Add(CreateMenuItem("适合页面", actions.FitPage, menuState.CanUseDocumentCommands));
         flyout.Items.Add(CreateMenuItem("顺时针旋转", actions.RotateClockwise, menuState.CanUseDocumentCommands));
+        flyout.Items.Add(CreatePageColorMenu(actions, menuState.CanUseDocumentCommands));
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(CreateMenuItem("复制所选文本", actions.CopySelectedText, menuState.CanCopySelectedText));
         flyout.Items.Add(CreateMenuItem("复制当前页文本", actions.CopyCurrentPageText, menuState.CanCopyCurrentPageText));
@@ -103,6 +110,52 @@ internal sealed class ReaderMoreMenuController
         flyout.Items.Add(new MenuFlyoutItem { Text = menuState.PageStatusText, IsEnabled = false });
         flyout.Items.Add(new MenuFlyoutItem { Text = menuState.ZoomStatusText, IsEnabled = false });
         return flyout;
+    }
+
+    private static MenuFlyoutSubItem CreatePageColorMenu(ReaderMoreMenuActions actions, bool isEnabled)
+    {
+        var subItem = new MenuFlyoutSubItem { Text = "页面颜色", IsEnabled = isEnabled };
+        PageColorMode current = actions.GetColorMode();
+        subItem.Items.Add(CreateColorModeItem("正常", PageColorMode.Normal, current, actions.SetColorMode));
+        subItem.Items.Add(CreateColorModeItem("反色（夜间）", PageColorMode.Invert, current, actions.SetColorMode));
+        subItem.Items.Add(CreateColorModeItem("护眼（暖色）", PageColorMode.Sepia, current, actions.SetColorMode));
+        return subItem;
+    }
+
+    private static ToggleMenuFlyoutItem CreateColorModeItem(
+        string text,
+        PageColorMode mode,
+        PageColorMode current,
+        Func<PageColorMode, Task> setColorMode)
+    {
+        var item = new ToggleMenuFlyoutItem { Text = text, IsChecked = mode == current };
+        item.Click += async (_, _) => await setColorMode(mode);
+        return item;
+    }
+
+    private static MenuFlyoutSubItem CreateRecentFilesMenu(ReaderMoreMenuActions actions)
+    {
+        var subItem = new MenuFlyoutSubItem { Text = "打开最近" };
+        IReadOnlyList<RecentFileEntry> recent = actions.GetRecentFiles();
+        if (recent.Count == 0)
+        {
+            subItem.Items.Add(new MenuFlyoutItem { Text = "（无最近文件）", IsEnabled = false });
+            return subItem;
+        }
+
+        foreach (RecentFileEntry entry in recent)
+        {
+            string path = entry.Path;
+            var item = new MenuFlyoutItem
+            {
+                Text = entry.DisplayName,
+            };
+            ToolTipService.SetToolTip(item, path);
+            item.Click += async (_, _) => await actions.OpenRecent(path);
+            subItem.Items.Add(item);
+        }
+
+        return subItem;
     }
 
     private static MenuFlyoutItem CreateMenuItem(string text, Action action, bool isEnabled = true)
