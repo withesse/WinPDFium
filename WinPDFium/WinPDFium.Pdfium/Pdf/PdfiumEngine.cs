@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -409,7 +410,11 @@ public sealed class PdfiumEngine : IPdfEngine
                         zoom,
                         clampTotalPixels: true);
                     int stride = checked(pixelWidth * 4);
-                    byte[] buffer = new byte[checked(stride * pixelHeight)];
+                    // Rent the pixel buffer from the shared pool instead of allocating a fresh
+                    // multi-MB array per render; PdfBitmapFactory returns it once the WriteableBitmap
+                    // has copied the pixels. May be larger than stride*pixelHeight — only that many
+                    // bytes are written/valid.
+                    byte[] buffer = ArrayPool<byte>.Shared.Rent(checked(stride * pixelHeight));
 
                     var bufferHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
                     try
@@ -521,7 +526,7 @@ public sealed class PdfiumEngine : IPdfEngine
                     }
 
                     int stride = checked(normalizedWidth * 4);
-                    byte[] buffer = new byte[checked(stride * normalizedHeight)];
+                    byte[] buffer = ArrayPool<byte>.Shared.Rent(checked(stride * normalizedHeight));
 
                     var bufferHandle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
                     try
@@ -591,7 +596,9 @@ public sealed class PdfiumEngine : IPdfEngine
     {
         public PdfPixelBuffer ToPixelBuffer()
         {
-            return new PdfPixelBuffer(
+            // Buffer was rented from ArrayPool by the render path; hand ownership to the
+            // PdfPixelBuffer so it returns to the pool when the consumer disposes it.
+            return PdfPixelBuffer.FromPooledBuffer(
                 Width,
                 Height,
                 checked(Width * 4),
