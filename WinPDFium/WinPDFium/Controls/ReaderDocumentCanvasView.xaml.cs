@@ -66,6 +66,58 @@ public sealed partial class ReaderDocumentCanvasView : UserControl
 
     public Border PageBottomSpacer => PageBottomSpacerElement;
 
+    private PageColumnsPanel? _pageColumnsPanel;
+    private int _pendingColumns = 1;
+
+    /// <summary>Sets the page layout column count (1 = continuous, 2 = two-page/facing).</summary>
+    public void SetPageColumns(int columns)
+    {
+        _pendingColumns = columns;
+        PageColumnsPanel? panel = ResolvePageColumnsPanel();
+        if (panel is not null)
+        {
+            panel.Columns = columns;
+        }
+    }
+
+    private PageColumnsPanel? ResolvePageColumnsPanel()
+    {
+        if (_pageColumnsPanel is not null)
+        {
+            return _pageColumnsPanel;
+        }
+
+        _pageColumnsPanel = FindDescendant<PageColumnsPanel>(PageItemsControlElement);
+        if (_pageColumnsPanel is not null)
+        {
+            _pageColumnsPanel.Columns = _pendingColumns;
+        }
+
+        return _pageColumnsPanel;
+    }
+
+    private static T? FindDescendant<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int index = 0; index < count; index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
+            if (child is T typed)
+            {
+                return typed;
+            }
+
+            T? descendant = FindDescendant<T>(child);
+            if (descendant is not null)
+            {
+                return descendant;
+            }
+        }
+
+        return null;
+    }
+
     public TextBlock EmptyText => EmptyTextElement;
 
     public Grid OverlayScrollTrack => OverlayScrollbarElement.Track;

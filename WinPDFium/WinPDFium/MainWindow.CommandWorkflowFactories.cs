@@ -185,6 +185,8 @@ namespace WinPDFium
                 ClearBookmarks: () => _readerCommands?.ClearBookmarksCommand.ExecuteAsync() ?? Task.CompletedTask,
                 GetColorMode: () => _pageColorMode,
                 SetColorMode: SetPageColorModeAsync,
+                GetViewMode: () => _pageViewMode,
+                SetViewMode: SetPageViewModeAsync,
                 ShowDocumentProperties: ShowDocumentPropertiesAsync,
                 CloseCurrentDocument: () => _readerCommands?.CloseCurrentDocumentCommand.ExecuteAsync() ?? Task.CompletedTask);
         }
@@ -235,6 +237,24 @@ namespace WinPDFium
             }
 
             _pageColorMode = mode;
+            if (_readerViewportInteractionController is not null)
+            {
+                await _readerViewportInteractionController.RerenderCurrentAsync();
+            }
+        }
+
+        private async Task SetPageViewModeAsync(PageViewMode mode)
+        {
+            if (_pageViewMode == mode)
+            {
+                return;
+            }
+
+            _pageViewMode = mode;
+            DocumentCanvas.SetPageColumns(PageRowLayoutPlanner.ColumnsFor(mode));
+            // Rebuild the virtualized window with the new row geometry, then re-render and re-anchor
+            // on the current page so layout/scroll stay consistent.
+            _pageLayoutWorkflowController!.UpdateVisiblePageWindow(_pageIndex, force: true);
             if (_readerViewportInteractionController is not null)
             {
                 await _readerViewportInteractionController.RerenderCurrentAsync();

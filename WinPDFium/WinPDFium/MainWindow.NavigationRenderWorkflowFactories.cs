@@ -94,7 +94,8 @@ namespace WinPDFium
                 _pageLayoutOptions,
                 () => _pages,
                 () => _scrollSurfaceController?.VerticalOffset ?? 0,
-                (top, bottom) => _documentSurfaceController?.ApplyVirtualSpacers(top, bottom));
+                (top, bottom) => _documentSurfaceController?.ApplyVirtualSpacers(top, bottom),
+                () => _pageViewMode);
         }
 
         private ReaderPageLayoutWorkflowController CreatePageLayoutWorkflowController()

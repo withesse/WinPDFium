@@ -10,6 +10,7 @@ internal sealed class VisiblePageWindowController
     private readonly Func<IReadOnlyList<PdfPageViewModel>> _getPages;
     private readonly Func<double> _getVerticalOffset;
     private readonly Action<double, double> _applyVirtualSpacers;
+    private readonly Func<PageViewMode> _getViewMode;
     private readonly ObservableCollection<PdfPageViewModel> _visiblePages = new();
     private int _windowStart = -1;
     private int _windowEnd = -1;
@@ -18,12 +19,14 @@ internal sealed class VisiblePageWindowController
         ReaderPageLayoutOptions pageLayoutOptions,
         Func<IReadOnlyList<PdfPageViewModel>> getPages,
         Func<double> getVerticalOffset,
-        Action<double, double> applyVirtualSpacers)
+        Action<double, double> applyVirtualSpacers,
+        Func<PageViewMode> getViewMode)
     {
         _pageLayoutOptions = pageLayoutOptions;
         _getPages = getPages;
         _getVerticalOffset = getVerticalOffset;
         _applyVirtualSpacers = applyVirtualSpacers;
+        _getViewMode = getViewMode;
     }
 
     public ObservableCollection<PdfPageViewModel> VisiblePages => _visiblePages;
@@ -31,9 +34,15 @@ internal sealed class VisiblePageWindowController
     public void Update(int anchorPageIndex = -1, bool force = false)
     {
         IReadOnlyList<PdfPageViewModel> pages = _getPages();
+        PageViewMode mode = _getViewMode();
+        IReadOnlyList<double> rowHeights = GetRowHeights(mode);
+        int anchorRow = anchorPageIndex >= 0 ? PageRowLayoutPlanner.PageToRow(anchorPageIndex, mode) : -1;
+
+        // The geometry is computed on ROWS (a row is one page in continuous mode, two facing pages
+        // in two-page mode); the window's row range is then expanded to the page range to realize.
         VisiblePageWindowPlan plan = PageScrollGeometryPlanner.CreateVisiblePageWindowPlan(
-            GetPageDisplayHeights(),
-            anchorPageIndex,
+            rowHeights,
+            anchorRow,
             _getVerticalOffset(),
             _windowStart,
             _windowEnd,
@@ -57,8 +66,11 @@ internal sealed class VisiblePageWindowController
             return;
         }
 
+        int pageStart = Math.Clamp(PageRowLayoutPlanner.RowFirstPage(plan.Start, mode), 0, pages.Count);
+        int pageEnd = Math.Clamp(PageRowLayoutPlanner.RowFirstPage(plan.End, mode), pageStart, pages.Count);
+
         _visiblePages.Clear();
-        for (int index = plan.Start; index < plan.End; index++)
+        for (int index = pageStart; index < pageEnd; index++)
         {
             _visiblePages.Add(pages[index]);
         }
@@ -70,29 +82,38 @@ internal sealed class VisiblePageWindowController
 
     public double GetPageTopOffset(int pageIndex)
     {
+        PageViewMode mode = _getViewMode();
         return PageScrollGeometryPlanner.GetPageTopOffset(
-            GetPageDisplayHeights(),
-            pageIndex,
+            GetRowHeights(mode),
+            PageRowLayoutPlanner.PageToRow(pageIndex, mode),
             _pageLayoutOptions.PageStackTopPadding,
             _pageLayoutOptions.PageBlockExtraHeight);
     }
 
     public double GetPageBoundaryOffset(int pageIndex)
     {
+        PageViewMode mode = _getViewMode();
         return PageScrollGeometryPlanner.GetPageBoundaryOffset(
-            GetPageDisplayHeights(),
-            pageIndex,
+            GetRowHeights(mode),
+            PageRowLayoutPlanner.PageToRow(pageIndex, mode),
             _pageLayoutOptions.PageStackTopPadding,
             _pageLayoutOptions.PageBlockExtraHeight);
     }
 
     public int EstimatePageIndexFromScroll(double verticalOffset)
     {
-        return PageScrollGeometryPlanner.EstimatePageIndexFromScroll(
-            GetPageDisplayHeights(),
+        PageViewMode mode = _getViewMode();
+        int row = PageScrollGeometryPlanner.EstimatePageIndexFromScroll(
+            GetRowHeights(mode),
             verticalOffset,
             _pageLayoutOptions.PageStackTopPadding,
             _pageLayoutOptions.PageBlockExtraHeight);
+        return PageRowLayoutPlanner.RowFirstPage(row, mode);
+    }
+
+    private IReadOnlyList<double> GetRowHeights(PageViewMode mode)
+    {
+        return PageRowLayoutPlanner.BuildRowHeights(GetPageDisplayHeights(), mode);
     }
 
     public double[] GetPageDisplayHeights()

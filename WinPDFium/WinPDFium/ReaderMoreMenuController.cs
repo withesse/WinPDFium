@@ -24,6 +24,8 @@ internal sealed record ReaderMoreMenuActions(
     Func<Task> ClearBookmarks,
     Func<PageColorMode> GetColorMode,
     Func<PageColorMode, Task> SetColorMode,
+    Func<PageViewMode> GetViewMode,
+    Func<PageViewMode, Task> SetViewMode,
     Func<Task> ShowDocumentProperties,
     Func<Task> CloseCurrentDocument);
 
@@ -90,6 +92,7 @@ internal sealed class ReaderMoreMenuController
         flyout.Items.Add(CreateMenuItem("适合页面", actions.FitPage, menuState.CanUseDocumentCommands));
         flyout.Items.Add(CreateMenuItem("顺时针旋转", actions.RotateClockwise, menuState.CanUseDocumentCommands));
         flyout.Items.Add(CreatePageColorMenu(actions, menuState.CanUseDocumentCommands));
+        flyout.Items.Add(CreateViewModeMenu(actions, menuState.CanUseDocumentCommands));
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(CreateMenuItem("复制所选文本", actions.CopySelectedText, menuState.CanCopySelectedText));
         flyout.Items.Add(CreateMenuItem("复制当前页文本", actions.CopyCurrentPageText, menuState.CanCopyCurrentPageText));
@@ -130,6 +133,26 @@ internal sealed class ReaderMoreMenuController
     {
         var item = new ToggleMenuFlyoutItem { Text = text, IsChecked = mode == current };
         item.Click += async (_, _) => await setColorMode(mode);
+        return item;
+    }
+
+    private static MenuFlyoutSubItem CreateViewModeMenu(ReaderMoreMenuActions actions, bool isEnabled)
+    {
+        var subItem = new MenuFlyoutSubItem { Text = "页面布局", IsEnabled = isEnabled };
+        PageViewMode current = actions.GetViewMode();
+        subItem.Items.Add(CreateViewModeItem("单页", PageViewMode.Continuous, current, actions.SetViewMode));
+        subItem.Items.Add(CreateViewModeItem("双页", PageViewMode.TwoPage, current, actions.SetViewMode));
+        return subItem;
+    }
+
+    private static ToggleMenuFlyoutItem CreateViewModeItem(
+        string text,
+        PageViewMode mode,
+        PageViewMode current,
+        Func<PageViewMode, Task> setViewMode)
+    {
+        var item = new ToggleMenuFlyoutItem { Text = text, IsChecked = mode == current };
+        item.Click += async (_, _) => await setViewMode(mode);
         return item;
     }
 

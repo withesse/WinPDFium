@@ -25,7 +25,13 @@
                 <ItemsControl x:Name="PageItemsControlElement"
                               Margin="0,13,0,27"
                               HorizontalAlignment="Center"
-                              ItemTemplate="{StaticResource PageTemplate}" />
+                              ItemTemplate="{StaticResource PageTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <controls:PageColumnsPanel x:Name="PageColumnsPanelElement" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
                 <Border x:Name="PageBottomSpacerElement"
                         Height="0" />
             </StackPanel>

@@ -14,6 +14,7 @@ namespace WinPDFium
         private bool _sidebarOpen = true;
         private bool _isDarkTheme;
         private PageColorMode _pageColorMode = PageColorMode.Normal;
+        private PageViewMode _pageViewMode = PageViewMode.Continuous;
         private string _sidebarTab = SidebarTabKeys.Thumbnails;
         private string? _activeTool;
         private readonly ReaderPageGestureState _pageGestureState = new();
