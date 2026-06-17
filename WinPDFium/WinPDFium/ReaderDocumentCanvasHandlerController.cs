@@ -12,7 +12,8 @@ internal sealed record ReaderDocumentCanvasHandlerContext(
     Func<bool> IsUpdatingFromScroll);
 
 internal sealed record ReaderDocumentCanvasHandlerActions(
-    Action<OverlayScrollbarRefreshPlan> ApplyOverlayScrollbarRefreshPlan);
+    Action<OverlayScrollbarRefreshPlan> ApplyOverlayScrollbarRefreshPlan,
+    Action<int> ApplyPointerWheelZoom);
 
 internal sealed class ReaderDocumentCanvasHandlerController
 {
@@ -38,6 +39,12 @@ internal sealed class ReaderDocumentCanvasHandlerController
         _documentCanvas.DocumentScrollViewerViewChanged += HandleDocumentScrollViewerViewChanged;
         _documentCanvas.DocumentScrollViewerSizeChanged += HandleSizeChanged;
         _documentCanvas.PageItemsControlSizeChanged += HandleSizeChanged;
+        _documentCanvas.PointerWheelZoomRequested += HandlePointerWheelZoomRequested;
+    }
+
+    private void HandlePointerWheelZoomRequested(object? sender, int delta)
+    {
+        _actions.ApplyPointerWheelZoom(delta);
     }
 
     private async void HandleDocumentScrollViewerViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)

@@ -19,7 +19,8 @@ namespace WinPDFium
                 () => _documentUiController!.Update(_activeTab, _activeTool, deferHeavyChrome: false),
                 pageIndex => _pageRenderWorkflowController!.RenderPagesAroundAsync(pageIndex),
                 pageIndex => _pageScrollController!.ScrollToPage(pageIndex),
-                tab => _documentStateWorkflowController!.Save(tab));
+                tab => _documentStateWorkflowController!.Save(tab),
+                value => _isUpdatingFromScroll = value);
         }
 
         private ReaderTabLifecycleController CreateTabLifecycleController()

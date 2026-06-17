@@ -47,7 +47,13 @@ internal sealed class ReaderPageScrollController
         _actions.SetIsUpdatingFromScroll(true);
         try
         {
-            _surfaces.GetScrollSurfaceController()?.ChangeView(null, offset, disableAnimation: false);
+            // Re-anchor instantly (no animation). An animated ChangeView raises its ViewChanged on
+            // later UI ticks — after this synchronous _isUpdatingFromScroll guard has already been
+            // cleared — so its intermediate offsets get misread as a user scroll and the current page
+            // drifts (notably during Ctrl+wheel zoom). An instant commit lands exactly on the page top,
+            // which the offset->page mapping resolves back to the same page. Matches every other
+            // ChangeView call site (tab restore, overlay scrollbar, thumbnails).
+            _surfaces.GetScrollSurfaceController()?.ChangeView(null, offset, disableAnimation: true);
             _context.GetActiveTab().VerticalOffset = offset;
         }
         finally

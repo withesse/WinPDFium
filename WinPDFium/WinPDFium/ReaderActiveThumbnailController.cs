@@ -4,7 +4,8 @@ namespace WinPDFium;
 
 internal sealed class ReaderActiveThumbnailController
 {
-    public void Update(PdfDocumentTabViewModel tab)
+    /// <summary>Updates which thumbnail is highlighted. Returns true if the active page index changed.</summary>
+    public bool Update(PdfDocumentTabViewModel tab)
     {
         int nextIndex = tab.Pages.Count == 0 ? -1 : Math.Clamp(tab.PageIndex, 0, tab.Pages.Count - 1);
         int previousIndex = tab.ActiveThumbnailPageIndex;
@@ -12,7 +13,7 @@ internal sealed class ReaderActiveThumbnailController
             nextIndex >= 0 &&
             tab.Pages[nextIndex].IsActive)
         {
-            return;
+            return false;
         }
 
         if (previousIndex >= 0 && previousIndex < tab.Pages.Count)
@@ -26,5 +27,6 @@ internal sealed class ReaderActiveThumbnailController
         }
 
         tab.ActiveThumbnailPageIndex = nextIndex;
+        return previousIndex != nextIndex;
     }
 }

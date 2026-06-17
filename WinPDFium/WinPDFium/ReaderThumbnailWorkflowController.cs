@@ -78,7 +78,16 @@ internal sealed class ReaderThumbnailWorkflowController
 
     public void UpdateActiveThumbnail()
     {
-        _activeThumbnailController.Update(_context.GetActiveTab());
+        // Keep the strip's highlight on the current page, and when that page changes (sequential
+        // reading, navigation, opening a document at a restored page, etc.) nudge the strip so the
+        // highlighted thumbnail stays visible. ScrollActivePageIntoView only moves the strip when the
+        // active thumbnail would be off-screen, so it never yanks while reading nearby pages. This is
+        // what keeps the strip consistent with the page after a zoom holds the page steady.
+        bool activePageChanged = _activeThumbnailController.Update(_context.GetActiveTab());
+        if (activePageChanged)
+        {
+            ScrollActivePageIntoView(centerInView: false, ScrollIntoViewMaxRetries);
+        }
     }
 
     private void SyncToActivePage(bool centerInView, PdfOpenPerformanceMonitor? performanceMonitor = null)

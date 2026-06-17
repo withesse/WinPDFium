@@ -19,6 +19,7 @@ internal sealed class ReaderViewportInteractionController
     private readonly Func<int, Task> _renderPagesAroundAsync;
     private readonly Action<int> _scrollToPage;
     private readonly Func<PdfDocumentTabViewModel, bool> _saveDocumentState;
+    private readonly Action<bool> _setUpdatingFromScroll;
 
     public ReaderViewportInteractionController(
         ReaderViewportCommandController viewportCommandController,
@@ -32,7 +33,8 @@ internal sealed class ReaderViewportInteractionController
         Action updateDocumentUi,
         Func<int, Task> renderPagesAroundAsync,
         Action<int> scrollToPage,
-        Func<PdfDocumentTabViewModel, bool> saveDocumentState)
+        Func<PdfDocumentTabViewModel, bool> saveDocumentState,
+        Action<bool> setUpdatingFromScroll)
     {
         _viewportCommandController = viewportCommandController;
         _zoomSliderPlanner = zoomSliderPlanner;
@@ -46,6 +48,7 @@ internal sealed class ReaderViewportInteractionController
         _renderPagesAroundAsync = renderPagesAroundAsync;
         _scrollToPage = scrollToPage;
         _saveDocumentState = saveDocumentState;
+        _setUpdatingFromScroll = setUpdatingFromScroll;
     }
 
     public async Task HandleZoomTextTappedAsync(TappedRoutedEventArgs e)
@@ -136,13 +139,70 @@ internal sealed class ReaderViewportInteractionController
         await RefreshAfterViewportChangeAsync(tab);
     }
 
+    private const double WheelZoomNotch = 120.0;
+    private const double WheelZoomStepPerNotch = 0.10;
+    private bool _wheelZoomInFlight;
+    private bool _hasPendingWheelZoom;
+    private double _pendingWheelZoom;
+
+    /// <summary>
+    /// Applies a Ctrl+mouse-wheel zoom step (one notch = +/-10%). Rapid notches are coalesced and
+    /// serialized: only one zoom pass runs at a time, with the latest accumulated target applied
+    /// next. This prevents overlapping fire-and-forget zoom passes from racing the re-anchor scroll
+    /// (which would make the current page drift while zooming).
+    /// </summary>
+    public async Task ApplyWheelZoomAsync(int wheelDelta)
+    {
+        double step = (wheelDelta / WheelZoomNotch) * WheelZoomStepPerNotch;
+        double baseZoom = _hasPendingWheelZoom ? _pendingWheelZoom : _getActiveTab().Zoom;
+        _pendingWheelZoom = Math.Clamp(baseZoom + step, _zoomOptions.Minimum, _zoomOptions.Maximum);
+        _hasPendingWheelZoom = true;
+
+        if (_wheelZoomInFlight)
+        {
+            return;
+        }
+
+        _wheelZoomInFlight = true;
+        try
+        {
+            while (_hasPendingWheelZoom)
+            {
+                double target = _pendingWheelZoom;
+                _hasPendingWheelZoom = false;
+                await SetZoomAsync(target);
+            }
+        }
+        finally
+        {
+            _wheelZoomInFlight = false;
+        }
+    }
+
     private async Task RefreshAfterViewportChangeAsync(PdfDocumentTabViewModel tab)
     {
         int pageIndex = _getPageIndex();
-        _updateSearchHighlightOverlays();
-        _updateDocumentUi();
-        await _renderPagesAroundAsync(pageIndex);
-        _scrollToPage(pageIndex);
-        _saveDocumentState(tab);
+
+        // Hold the scroll->page-index feedback guard across the WHOLE viewport change. ApplyZoom
+        // (already run before this call) resized every page, so the ScrollViewer raises ViewChanged
+        // during the render await below while its offset is still the OLD value but the page heights
+        // are already NEW. Mapping that stale offset onto the new geometry would commit a wrong page
+        // and make the page number + thumbnail flicker/jump while zooming. ApplyZoom and this guard
+        // are synchronous up to the first await, so no ViewChanged can slip through before it is set.
+        // The explicit _scrollToPage below re-anchors to the same page; once it has committed the new
+        // offset, later ViewChanged events resolve back to the same page on their own.
+        _setUpdatingFromScroll(true);
+        try
+        {
+            _updateSearchHighlightOverlays();
+            _updateDocumentUi();
+            await _renderPagesAroundAsync(pageIndex);
+            _scrollToPage(pageIndex);
+            _saveDocumentState(tab);
+        }
+        finally
+        {
+            _setUpdatingFromScroll(false);
+        }
     }
 }

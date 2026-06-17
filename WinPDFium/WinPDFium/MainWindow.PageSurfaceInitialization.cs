@@ -64,7 +64,9 @@ namespace WinPDFium
                     GetPageIndex: () => _pageIndex,
                     IsUpdatingFromScroll: () => _isUpdatingFromScroll),
                 new ReaderDocumentCanvasHandlerActions(
-                    ApplyOverlayScrollbarRefreshPlan: plan => _overlayScrollbarWorkflowController!.ApplyOverlayScrollbarRefreshPlan(plan)));
+                    ApplyOverlayScrollbarRefreshPlan: plan => _overlayScrollbarWorkflowController!.ApplyOverlayScrollbarRefreshPlan(plan),
+                    ApplyPointerWheelZoom: delta =>
+                        _ = _readerViewportInteractionController!.ApplyWheelZoomAsync(delta)));
             _documentCanvasHandlerController.Register();
         }
     }

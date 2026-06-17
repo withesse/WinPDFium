@@ -18,6 +18,9 @@ public sealed partial class ReaderDocumentCanvasView : UserControl
     public ReaderDocumentCanvasView()
     {
         InitializeComponent();
+        // Handle the wheel on the scroll content so a Ctrl+wheel gesture zooms instead of scrolling
+        // (marking it handled stops the parent ScrollViewer from also scrolling).
+        PageStackPanelElement.PointerWheelChanged += PageStackPanel_PointerWheelChanged;
         OverlayScrollbarElement.TrackPointerEntered += (_, e) => OverlayScrollTrackPointerEntered?.Invoke(this, e);
         OverlayScrollbarElement.TrackPointerExited += (_, e) => OverlayScrollTrackPointerExited?.Invoke(this, e);
         OverlayScrollbarElement.TrackPointerPressed += (_, e) => OverlayScrollTrackPointerPressed?.Invoke(this, e);
@@ -33,6 +36,9 @@ public sealed partial class ReaderDocumentCanvasView : UserControl
     public event SizeChangedEventHandler? DocumentScrollViewerSizeChanged;
 
     public event SizeChangedEventHandler? PageItemsControlSizeChanged;
+
+    /// <summary>Raised on Ctrl+mouse-wheel over the document; the argument is the wheel delta.</summary>
+    public event EventHandler<int>? PointerWheelZoomRequested;
 
     public event PointerEventHandler? OverlayScrollTrackPointerEntered;
 
@@ -137,6 +143,22 @@ public sealed partial class ReaderDocumentCanvasView : UserControl
     private void PageItemsControl_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         PageItemsControlSizeChanged?.Invoke(this, e);
+    }
+
+    private void PageStackPanel_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(Windows.System.VirtualKeyModifiers.Control))
+        {
+            return;
+        }
+
+        int delta = e.GetCurrentPoint(PageStackPanelElement).Properties.MouseWheelDelta;
+        if (delta != 0)
+        {
+            PointerWheelZoomRequested?.Invoke(this, delta);
+        }
+
+        e.Handled = true;
     }
 
 }
