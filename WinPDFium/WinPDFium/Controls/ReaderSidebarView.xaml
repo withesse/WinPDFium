@@ -24,6 +24,7 @@
                 </Grid.ColumnDefinitions>
                 <Button x:Name="ThumbnailsTabButtonElement"
                         Style="{StaticResource PivotButtonStyle}"
+                        AutomationProperties.AutomationId="ThumbnailsTabButton"
                         AutomationProperties.Name="缩略图">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8A9;" />
@@ -33,6 +34,7 @@
                 <Button x:Name="OutlineTabButtonElement"
                         Grid.Column="1"
                         Style="{StaticResource PivotButtonStyle}"
+                        AutomationProperties.AutomationId="OutlineTabButton"
                         AutomationProperties.Name="大纲">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8FD;" />
@@ -42,6 +44,7 @@
                 <Button x:Name="BookmarksTabButtonElement"
                         Grid.Column="2"
                         Style="{StaticResource PivotButtonStyle}"
+                        AutomationProperties.AutomationId="BookmarksTabButton"
                         AutomationProperties.Name="书签">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE734;" />
@@ -60,6 +63,8 @@
                 <controls:ReaderSidebarListView x:Name="ThumbnailListViewElement"
                                                 Padding="0,4,0,16"
                                                 HorizontalContentAlignment="Center"
+                                                AutomationProperties.AutomationId="ThumbnailListView"
+                                                AutomationProperties.Name="缩略图列表"
                                                 ItemClick="SidebarListView_ItemClick"
                                                 ItemTemplate="{StaticResource ThumbnailTemplate}"
                                                 Loaded="SidebarListView_Loaded"
@@ -67,6 +72,8 @@
 
                 <controls:ReaderSidebarListView x:Name="OutlineListViewElement"
                                                 Padding="8,6,8,16"
+                                                AutomationProperties.AutomationId="OutlineListView"
+                                                AutomationProperties.Name="大纲列表"
                                                 ItemClick="SidebarListView_ItemClick"
                                                 ItemContainerStyle="{StaticResource SidebarListItemContainerStyle}"
                                                 ItemTemplate="{StaticResource SidebarLinkTemplate}"
@@ -76,6 +83,8 @@
 
                 <controls:ReaderSidebarListView x:Name="BookmarkListViewElement"
                                                 Padding="8,6,8,16"
+                                                AutomationProperties.AutomationId="BookmarkListView"
+                                                AutomationProperties.Name="书签列表"
                                                 ItemClick="SidebarListView_ItemClick"
                                                 ItemContainerStyle="{StaticResource SidebarListItemContainerStyle}"
                                                 ItemTemplate="{StaticResource BookmarkLinkTemplate}"

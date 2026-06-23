@@ -10,6 +10,8 @@
           Background="{Binding Background, ElementName=Root}">
         <ScrollViewer x:Name="DocumentScrollViewerElement"
                       Background="{Binding DocumentScrollBackground, ElementName=Root}"
+                      AutomationProperties.AutomationId="DocumentScrollViewer"
+                      AutomationProperties.Name="文档滚动区域"
                       HorizontalScrollBarVisibility="Auto"
                       HorizontalScrollMode="Enabled"
                       SizeChanged="DocumentScrollViewer_SizeChanged"

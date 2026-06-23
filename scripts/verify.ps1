@@ -4,6 +4,8 @@ param(
     [string]$SmokePdf = ".\TestData\jls25.pdf",
     [switch]$SkipSmoke,
     [switch]$RunUiSmoke,
+    [switch]$RunPerfSmoke,
+    [switch]$RunScrollSmoke,
     [switch]$NoRestore
 )
 
@@ -86,5 +88,17 @@ if (-not $SkipSmoke) {
 if ($RunUiSmoke) {
     Invoke-Step "Run UI launch smoke" {
         & .\scripts\ui-smoke.ps1 -Configuration $Configuration -Platform $Platform -SmokePdf $SmokePdf
+    }
+}
+
+if ($RunPerfSmoke) {
+    Invoke-Step "Run perf smoke" {
+        & .\scripts\perf-smoke.ps1 -Configuration $Configuration -Platform $Platform -SmokePdf $SmokePdf
+    }
+}
+
+if ($RunScrollSmoke) {
+    Invoke-Step "Run scroll smoke" {
+        & .\scripts\scroll-smoke.ps1 -Configuration $Configuration -Platform $Platform -SmokePdf $SmokePdf
     }
 }

@@ -14,7 +14,7 @@ internal static class PrintAnnotationRenderer
         double xScale = page.DisplayWidth > 0 ? printWidth / page.DisplayWidth : 1;
         double yScale = page.DisplayHeight > 0 ? printHeight / page.DisplayHeight : 1;
 
-        foreach (PageAnnotationViewModel annotation in page.Annotations)
+        foreach (PageAnnotationViewModel annotation in page.EnumerateAnnotations())
         {
             if (annotation.HasInk)
             {

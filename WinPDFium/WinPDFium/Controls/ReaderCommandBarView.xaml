@@ -45,6 +45,8 @@
 
             <Button x:Name="ToggleSidebarButtonElement"
                     Style="{StaticResource ChromeIconButtonStyle}"
+                    AutomationProperties.AutomationId="ToggleSidebarButton"
+                    AutomationProperties.Name="侧栏"
                     ToolTipService.ToolTip="侧栏">
                 <FontIcon FontSize="15" Glyph="&#xE700;" />
             </Button>
@@ -64,6 +66,8 @@
                     CornerRadius="4">
                 <TextBox x:Name="PageNumberBoxElement"
                          Style="{StaticResource ToolbarTextBoxStyle}"
+                         AutomationProperties.AutomationId="PageNumberBox"
+                         AutomationProperties.Name="当前页码"
                          Height="20"
                          HorizontalAlignment="Stretch"
                          VerticalAlignment="Center"

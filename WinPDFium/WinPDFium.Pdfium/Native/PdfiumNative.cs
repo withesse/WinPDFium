@@ -10,6 +10,10 @@ internal static class PdfiumNative
     public const int FPDF_ANNOT = 0x01;
     public const int FPDF_LCD_TEXT = 0x02;
     public const int FPDFBitmap_BGRA = 4;
+    public const int FPDF_RENDER_READY = 0;
+    public const int FPDF_RENDER_TOBECONTINUED = 1;
+    public const int FPDF_RENDER_DONE = 2;
+    public const int FPDF_RENDER_FAILED = 3;
     public const int FPDF_ANNOT_TEXT = 1;
     public const int FPDF_ANNOT_HIGHLIGHT = 9;
     public const int FPDF_ANNOT_INK = 15;
@@ -30,6 +34,9 @@ internal static class PdfiumNative
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate int FpdfGetBlockDelegate(IntPtr param, uint position, IntPtr buffer, uint size);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate int FpdfNeedToPauseNowDelegate(IntPtr pause);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct FpdfFileAccess
@@ -53,6 +60,25 @@ internal static class PdfiumNative
         public float Top;
         public float Right;
         public float Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FpdfMatrix
+    {
+        public float A;
+        public float B;
+        public float C;
+        public float D;
+        public float E;
+        public float F;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct IfsdkPause
+    {
+        public int Version;
+        public IntPtr NeedToPauseNow;
+        public IntPtr User;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -147,6 +173,34 @@ internal static class PdfiumNative
         int size_y,
         int rotate,
         int flags);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void FPDF_RenderPageBitmapWithMatrix(
+        IntPtr bitmap,
+        IntPtr page,
+        ref FpdfMatrix matrix,
+        ref FpdfRectF clipping,
+        int flags);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDF_RenderPageBitmap_Start(
+        IntPtr bitmap,
+        IntPtr page,
+        int start_x,
+        int start_y,
+        int size_x,
+        int size_y,
+        int rotate,
+        int flags,
+        ref IfsdkPause pause);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int FPDF_RenderPage_Continue(
+        IntPtr page,
+        ref IfsdkPause pause);
+
+    [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void FPDF_RenderPage_Close(IntPtr page);
 
     [DllImport(Pdfium, CallingConvention = CallingConvention.Cdecl)]
     public static extern void FPDFBitmap_Destroy(IntPtr bitmap);
